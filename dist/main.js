@@ -24009,6 +24009,18 @@ var NovalView = class extends ItemView {
     this._boardRefTimer = null;
     this._navExpanded = /* @__PURE__ */ new Set();
   }
+  /* 卡片文件夹：跟随速记卡片子插件的配置，没配置时用默认值。
+   * 所有「卡片目录」判断都走这里，改一次路径整站生效。 */
+  cardFolderPath() {
+    const notes = this.plugin && this.plugin.childPlugins && this.plugin.childPlugins[NOTES_ID];
+    const folder = String(notes && notes.settings && notes.settings.folderPath || CARD_FOLDER).replace(/^\/+|\/+$/g, "");
+    return folder || CARD_FOLDER;
+  }
+  isCardPath(path) {
+    const folder = this.cardFolderPath();
+    const p = String(path || "");
+    return folder ? p.indexOf(folder + "/") === 0 : false;
+  }
   getViewType() {
     return VIEW_TYPE;
   }
@@ -24041,7 +24053,7 @@ var NovalView = class extends ItemView {
     this.registerEvent(this.app.vault.on("create", () => syncBoardNavSoon()));
     this.registerEvent(this.app.vault.on("delete", () => syncBoardNavSoon()));
     this.registerEvent(this.app.vault.on("rename", () => syncBoardNavSoon()));
-    const inCardFolder = (path) => String(path || "").indexOf(CARD_FOLDER + "/") === 0;
+    const inCardFolder = (path) => this.isCardPath(path);
     const syncCardNavSoon = (file, oldPath) => {
       if (this.active !== "canvas") return;
       if (!inCardFolder(file && file.path) && !inCardFolder(oldPath)) return;
@@ -24166,7 +24178,7 @@ var NovalView = class extends ItemView {
    * 不再按顶层文件夹白名单过滤，避免文件在文件树里一挪位置就“消失”。 */
   vaultFiles() {
     return this.app.vault.getMarkdownFiles().filter(
-      (file) => !isIgnoredPath(file.path) && !file.path.startsWith(CARD_FOLDER + "/")
+      (file) => !isIgnoredPath(file.path) && !this.isCardPath(file.path)
     );
   }
   moduleKeys(mod) {
@@ -24261,7 +24273,7 @@ var NovalView = class extends ItemView {
   isModuleFolderIgnored(path) {
     const dir = String(path || "").replace(/^\/+|\/+$/g, "");
     if (!dir) return true;
-    if (dir === CARD_FOLDER) return true;
+    if (dir === this.cardFolderPath()) return true;
     if (this.isCanvasModuleFolder(dir)) return true;
     if (isToolFolder(dir)) return true;
     return this.isHiddenModuleFolder(dir);
@@ -24478,7 +24490,7 @@ var NovalView = class extends ItemView {
     const lower = file.path.toLowerCase();
     if (lower.includes(".volis.") || lower.includes(".noval.")) return false;
     if (isIgnoredPath(file.path)) return false;
-    if (file.path.startsWith(CARD_FOLDER + "/")) return false;
+    if (this.isCardPath(file.path)) return false;
     return true;
   }
   inboxFiles() {
@@ -25426,7 +25438,7 @@ var NovalView = class extends ItemView {
     }
   }
   getCardFiles() {
-    return this.app.vault.getFiles().filter((f) => f.extension === "md" && f.path.startsWith(CARD_FOLDER + "/")).sort((a, b) => b.stat.mtime - a.stat.mtime);
+    return this.app.vault.getFiles().filter((f) => f.extension === "md" && this.isCardPath(f.path)).sort((a, b) => b.stat.mtime - a.stat.mtime);
   }
   // 卡片总数只有读文件才知道，导航先渲染，数字到了再补进徽标。
   fillCardCount(item) {
@@ -26135,7 +26147,7 @@ var NovalView = class extends ItemView {
     resumeHead.createDiv({ cls: "cl-hm-title", text: "\u7EE7\u7EED" });
     resumeHead.createDiv({ cls: "cl-hm-sub", text: "\u6700\u8FD1\u7F16\u8F91" });
     const resumeGrid = resumeCard.createDiv({ cls: "cl-hm-resumes" });
-    const recentFiles = [...this._contentFiles, ...boards].filter((file) => !/^未命名笔记/.test(file.basename)).filter((file) => !file.path.startsWith(CARD_FOLDER + "/")).sort((a, b) => b.stat.mtime - a.stat.mtime).slice(0, 4);
+    const recentFiles = [...this._contentFiles, ...boards].filter((file) => !/^未命名笔记/.test(file.basename)).filter((file) => !this.isCardPath(file.path)).sort((a, b) => b.stat.mtime - a.stat.mtime).slice(0, 4);
     if (!recentFiles.length) {
       resumeGrid.createDiv({ cls: "cl-hm-empty", text: "\u8FD8\u6CA1\u6709\u53EF\u7EE7\u7EED\u7684\u5185\u5BB9\u3002" });
     }
@@ -27882,9 +27894,47 @@ var NovalSettingTab = class extends PluginSettingTab {
       text: "\u6587\u4EF6\u79FB\u5165\u6A21\u5757\u6587\u4EF6\u5939\u540E\u4F1A\u81EA\u52A8\u79BB\u5F00\u6536\u4EF6\u7BB1\u3002\u8BE5\u7B56\u7565\u4FDD\u7559\u4E3A\u53EF\u5207\u6362\u63A5\u53E3\uFF0C\u540E\u7EED\u89C4\u5219\u53EF\u4EE5\u7EE7\u7EED\u6269\u5C55\u3002"
     });
     new Setting(containerEl).setName("\u5361\u7247\u7B14\u8BB0").setHeading();
+    const notesChild = this.plugin.childPlugins && this.plugin.childPlugins[NOTES_ID];
     new Setting(containerEl).setName("\u5361\u7247\u5B58\u653E\u4F4D\u7F6E").setDesc(
-      "\u6240\u6709\u5361\u7247\u548C\u4ECE\u753B\u5E03\u8F6C\u6362\u7684\u5361\u7247\u90FD\u5199\u5165\u8FD9\u4E2A\u6587\u4EF6\u5939\u3002\u56FA\u5B9A\u8DEF\u5F84\u53EF\u4EE5\u907F\u514D\u5361\u7247\u6563\u843D\u3001\u88AB\u7B97\u8FDB\u6A21\u5757\uFF0C\u6216\u5728\u4E0D\u540C\u8BBE\u5907\u4E0A\u5206\u6210\u4E24\u5904\u3002"
-    ).addText((text) => text.setValue(CARD_FOLDER).setDisabled(true));
+      "\u6240\u6709\u5361\u7247\u548C\u4ECE\u753B\u5E03\u8F6C\u6362\u7684\u5361\u7247\u90FD\u5199\u5165\u8FD9\u4E2A\u6587\u4EF6\u5939\u3002\u53EF\u81EA\u5B9A\u4E49\u8DEF\u5F84\uFF08\u76F8\u5BF9\u4E8E\u5E93\u6839\u76EE\u5F55\uFF09\uFF0C\u4F8B\u5982\u300C00-Inbox/\u901F\u8BB0\u300D\u3002\u6587\u4EF6\u5939\u4E0D\u5B58\u5728\u4F1A\u81EA\u52A8\u521B\u5EFA\u3002"
+    ).addText((text) => {
+      text.setPlaceholder(CARD_FOLDER).setValue(this.plugin.cardFolderPath());
+      const apply = async () => {
+        const val = String(text.getValue() || "").trim().replace(/^\/+|\/+$/g, "");
+        const current = this.plugin.cardFolderPath();
+        if (!val || val === current) {
+          text.setValue(current);
+          return;
+        }
+        if (!notesChild) {
+          new Notice("\u672A\u80FD\u5207\u6362\uFF1A\u901F\u8BB0\u5361\u7247\u7EC4\u4EF6\u672A\u52A0\u8F7D\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u8BBE\u7F6E\u3002");
+          text.setValue(current);
+          return;
+        }
+        if (typeof notesChild.validateFolderTarget === "function") {
+          const check = await notesChild.validateFolderTarget(val);
+          if (!check.ok) {
+            new Notice("\u672A\u5207\u6362\uFF1A" + check.reason, 8e3);
+            text.setValue(current);
+            return;
+          }
+        }
+        notesChild.settings.folderPath = val;
+        await notesChild.saveSettings();
+        this.plugin.requestRefresh && this.plugin.requestRefresh();
+        new Notice("\u5361\u7247\u5B58\u653E\u4F4D\u7F6E\u5DF2\u5207\u6362\u5230 " + val);
+      };
+      text.inputEl.addEventListener("blur", () => {
+        void apply();
+      });
+      text.inputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          void apply();
+          text.inputEl.blur();
+        }
+      });
+    });
     containerEl.createEl("p", {
       cls: "cl-settings-hint",
       text: "\u8BE5\u76EE\u5F55\u4E0D\u4F1A\u51FA\u73B0\u5728\u6A21\u5757\u5BFC\u822A\u91CC\uFF0C\u4E5F\u4E0D\u4F1A\u8FDB\u5165\u6536\u4EF6\u7BB1\u3002\u628A\u5361\u7247\u6587\u4EF6\u79FB\u51FA\u8FD9\u4E2A\u76EE\u5F55\uFF0C\u5B83\u5C31\u4F1A\u53D8\u6210\u666E\u901A\u7B14\u8BB0\u3002"
@@ -28426,6 +28476,12 @@ module.exports = class NovalPlugin extends Plugin {
     const board = this.childPlugins && this.childPlugins[BOARD_ID];
     const folder = String(board && board.novalFolder || "\u753B\u5E03").replace(/^\/+|\/+$/g, "");
     return folder || "\u753B\u5E03";
+  }
+  /* 卡片文件夹路径：跟随速记卡片子插件的设置，未加载时按默认 CARD_FOLDER。 */
+  cardFolderPath() {
+    const notes = this.childPlugins && this.childPlugins[NOTES_ID];
+    const folder = String(notes && notes.settings && notes.settings.folderPath || CARD_FOLDER).replace(/^\/+|\/+$/g, "");
+    return folder || CARD_FOLDER;
   }
   /* 按文件树顺序重排模块配置：
    *   - 同一层级按文件夹在文件树里的先后排，子模块紧跟父模块；
