@@ -22381,12 +22381,31 @@ function sidebarSorterOrders(app) {
   const sorter = app && app.plugins && app.plugins.plugins && app.plugins.plugins["sidebar-sorter"];
   let orders = null;
   try {
-    const api = sorter && (sorter.api || sorter.sorter);
-    if (api && typeof api.allOrders === "function") {
-      orders = api.allOrders();
-    } else if (sorter && typeof sorter.loadData === "function") {
-      const raw = sorter.loadData();
-      if (raw && !raw.then) orders = raw.orders;
+    if (sorter) {
+      const sources = [
+        sorter.store,
+        sorter.api && sorter.api.store,
+        sorter.sorter && sorter.sorter.store,
+        sorter.api,
+        sorter.sorter
+      ].filter(Boolean);
+      for (const src of sources) {
+        if (orders) break;
+        if (typeof src.allOrders === "function") {
+          const got = src.allOrders();
+          if (got && !got.then && typeof got === "object") orders = got;
+        }
+      }
+      if (!orders) {
+        for (const src of sources) {
+          if (orders) break;
+          if (src.ordersValue && typeof src.ordersValue === "object") orders = src.ordersValue;
+          if (!orders && typeof src.snapshot === "function") {
+            const snap = src.snapshot();
+            if (snap && snap.orders && typeof snap.orders === "object") orders = snap.orders;
+          }
+        }
+      }
     }
   } catch (e) {
   }
@@ -28170,11 +28189,9 @@ module.exports = class NovalPlugin extends Plugin {
     this._sorterOrderSig = null;
     this.registerInterval(window.setInterval(() => {
       try {
-        const plugins = this.app.plugins && this.app.plugins.plugins;
-        const sorter = plugins && plugins["sidebar-sorter"];
-        const api = sorter && (sorter.api || sorter.sorter);
-        if (!api || typeof api.allOrders !== "function") return;
-        const sig = JSON.stringify(api.allOrders());
+        const orders = sidebarSorterOrders(this.app);
+        if (!orders) return;
+        const sig = JSON.stringify(orders);
         if (this._sorterOrderSig === null) {
           this._sorterOrderSig = sig;
           return;

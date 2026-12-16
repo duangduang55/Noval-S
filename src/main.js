@@ -395,8 +395,8 @@ var FILE_TREE_COLLATOR = new Intl.Collator(void 0, {
 function compareVaultNodes(a, b) {
   return FILE_TREE_COLLATOR.compare(String(a && a.name || ""), String(b && b.name || ""));
 }
-// sidebar-sorter 把每层文件夹的自定义顺序存在 data.json 的 orders 表里：
-// 键是文件夹路径（根目录为 "/"），值是一组「完整路径」数组。
+// sidebar-sorter 把每层文件夹的自定义顺序存在顺序表里：
+// 键是文件夹路径（根目录为 "/"），值是一组路径数组。
 // 这里只读地取这张表（拿到的是副本），不写回、不篡改对方插件的数据。
 // 缓存按 orders 表的 JSON 签名失效：用户在侧栏拖拽产生新顺序后，签名变化即自动重读。
 function sidebarSorterOrders(app) {
@@ -404,14 +404,35 @@ function sidebarSorterOrders(app) {
   const sorter = app && app.plugins && app.plugins.plugins && app.plugins.plugins["sidebar-sorter"];
   let orders = null;
   try {
-    // 优先用插件暴露的 api.allOrders()（返回副本）拿实时顺序；
-    // 否则退回 data.json 里缓存的 orders（loadData 在 onload 后为内存命中）。
-    const api = sorter && (sorter.api || sorter.sorter);
-    if (api && typeof api.allOrders === "function") {
-      orders = api.allOrders();
-    } else if (sorter && typeof sorter.loadData === "function") {
-      const raw = sorter.loadData();
-      if (raw && !raw.then) orders = raw.orders;
+    if (sorter) {
+      // sidebar-sorter 新版把顺序表挪进了 store：store.allOrders() 是同步实时快照。
+      // 旧版是 api.allOrders()；再旧只能读 loadData()（新版是 Promise，同步读不到）。
+      // 把所有可能的宿主都试一遍，取第一个能同步拿到顺序表的。
+      const sources = [
+        sorter.store,
+        sorter.api && sorter.api.store,
+        sorter.sorter && sorter.sorter.store,
+        sorter.api,
+        sorter.sorter,
+      ].filter(Boolean);
+      for (const src of sources) {
+        if (orders) break;
+        if (typeof src.allOrders === "function") {
+          const got = src.allOrders();
+          if (got && !got.then && typeof got === "object") orders = got;
+        }
+      }
+      // 没有 allOrders() 时，退回 store 的同步字段 / 快照。
+      if (!orders) {
+        for (const src of sources) {
+          if (orders) break;
+          if (src.ordersValue && typeof src.ordersValue === "object") orders = src.ordersValue;
+          if (!orders && typeof src.snapshot === "function") {
+            const snap = src.snapshot();
+            if (snap && snap.orders && typeof snap.orders === "object") orders = snap.orders;
+          }
+        }
+      }
     }
   } catch (e) {
     // 没有 sidebar-sorter 或读取失败都退回默认排序
@@ -6296,16 +6317,14 @@ module.exports = class NovalPlugin extends Plugin {
     );
     this.registerEvent(this.app.metadataCache.on("resolved", () => this.requestRefresh()));
     // sidebar-sorter 用户拖拽改了文件夹顺序后，实时同步模块导航的顺序。
-    // sorter 把顺序存在内存 store 里（debounce 才落盘），所以用 api.allOrders()
+    // sorter 把顺序存在内存 store 里（debounce 才落盘），用 sidebarSorterOrders()
     // 拿实时快照，按签名变化触发导航重绘；没装/没启用 sidebar-sorter 就安静跳过。
     this._sorterOrderSig = null;
     this.registerInterval(window.setInterval(() => {
       try {
-        const plugins = this.app.plugins && this.app.plugins.plugins;
-        const sorter = plugins && plugins["sidebar-sorter"];
-        const api = sorter && (sorter.api || sorter.sorter);
-        if (!api || typeof api.allOrders !== "function") return;
-        const sig = JSON.stringify(api.allOrders());
+        const orders = sidebarSorterOrders(this.app);
+        if (!orders) return;
+        const sig = JSON.stringify(orders);
         if (this._sorterOrderSig === null) {
           this._sorterOrderSig = sig;
           return;

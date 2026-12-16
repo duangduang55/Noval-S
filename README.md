@@ -3,7 +3,7 @@
 > 一个插件，四样东西：**工作台模块视图**、**数据库入口**、**速记卡片**、**画布集**。启用这一个就够了。
 
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.13.0%2B-7c6df2)](https://obsidian.md)
-[![Version](https://img.shields.io/badge/version-0.9.13-blue)](https://github.com/duangduang55/Noval-S/releases)
+[![Version](https://img.shields.io/badge/version-0.9.14-blue)](https://github.com/duangduang55/Noval-S/releases)
 [![Desktop only](https://img.shields.io/badge/platform-desktop-lightgrey)](#)
 
 ## 界面预览
@@ -70,6 +70,9 @@
 需要从源码手动安装的话，到 [Releases](https://github.com/duangduang55/Noval-S/releases) 下载最新版的 `main.js`、`manifest.json`、`styles.css`，放进库目录下的 `.obsidian/plugins/noval-s/`，再到设置里刷新并启用。
 
 ## 更新日志
+
+### 0.9.14
+- 修复模块排序未跟随 Sidebar Sorter 的问题：适配新版 Sidebar Sorter 的 `store` 顺序表读取方式，根模块与子模块顺序即时同步。
 
 ### 0.9.13
 - 修复设置里「卡片笔记 → 卡片存放位置」不可编辑的问题，现在可自定义路径（相对于库根目录），修改后全站即时生效。
