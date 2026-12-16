@@ -24804,8 +24804,9 @@ var NovalView = class extends ItemView {
     setIcon(openTab, "external-link");
     openTab.setAttribute("aria-label", "\u5728\u65B0\u6807\u7B7E\u9875\u6253\u5F00");
     openTab.onclick = () => this.app.workspace.getLeaf("tab").openFile(file);
-    const body = el.createDiv({ cls: "cl-preview-body markdown-rendered" });
     const ext = String(file.extension || "").toLowerCase();
+    if (ext !== BASE_EXT) this.renderPreviewProperties(el, file);
+    const body = el.createDiv({ cls: "cl-preview-body markdown-rendered" });
     try {
       if (ext === BASE_EXT) {
         await MarkdownRenderer.render(this.app, `![[${file.path}]]`, body, file.path, this);
@@ -24818,6 +24819,31 @@ var NovalView = class extends ItemView {
       const msg = err && err.message ? err.message : String(err);
       body.createDiv({ cls: "cl-preview-error", text: "\u9884\u89C8\u5931\u8D25\uFF1A" + msg });
     }
+  }
+  /** 把笔记 frontmatter 渲染成 Obsidian 风格的属性列表 */
+  renderPreviewProperties(el, file) {
+    const fm = getFm(this.app, file);
+    const keys = Object.keys(fm || {}).filter((k) => k !== "position");
+    if (!keys.length) return;
+    const box = el.createDiv({ cls: "cl-preview-props" });
+    keys.forEach((key) => {
+      const value = fm[key];
+      const row = box.createDiv({ cls: "cl-preview-prop" });
+      row.createDiv({ cls: "cl-preview-prop-key", text: key });
+      const valEl = row.createDiv({ cls: "cl-preview-prop-val" });
+      if (key === "tags" && (Array.isArray(value) || typeof value === "string")) {
+        const tags = Array.isArray(value) ? value : String(value).split(/[\s,]+/);
+        tags.filter(Boolean).forEach((t) => {
+          valEl.createSpan({ cls: "cl-preview-prop-tag", text: "#" + String(t).replace(/^#/, "") });
+        });
+      } else if (Array.isArray(value)) {
+        valEl.textContent = value.map((v) => v && typeof v === "object" ? JSON.stringify(v) : String(v)).join(", ");
+      } else if (value && typeof value === "object") {
+        valEl.textContent = JSON.stringify(value);
+      } else {
+        valEl.textContent = value == null ? "" : String(value);
+      }
+    });
   }
   /* 删除模块 = Obsidian 删除文件夹：
    * 整个文件夹连同子文件夹、子模块、笔记与附件一起，按仓库「删除文件」的设置处理

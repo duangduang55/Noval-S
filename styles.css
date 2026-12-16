@@ -431,7 +431,8 @@ body.theme-dark {
 
 /* ---------------- 笔记内联预览 ---------------- */
 .noval-view .cl-preview {
-  max-width: 860px;
+  width: 80%;
+  max-width: none;
   margin: 0 auto;
 }
 .noval-view .cl-preview-head {
@@ -476,6 +477,43 @@ body.theme-dark {
 .noval-view .cl-preview-error {
   color: var(--text-error);
   padding: 12px 0;
+}
+.noval-view .cl-preview-props {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+}
+.noval-view .cl-preview-prop {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.noval-view .cl-preview-prop-key {
+  flex: 0 0 100px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.noval-view .cl-preview-prop-val {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-normal);
+  overflow-wrap: anywhere;
+}
+.noval-view .cl-preview-prop-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--background-modifier-hover);
+  color: var(--text-accent);
+  font-size: 12px;
 }
 
 /* ---------------- 模块卡片 ---------------- */
