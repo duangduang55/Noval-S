@@ -23328,7 +23328,8 @@ var ModuleManagerModal = class extends Modal {
       const key = moduleIdOf(mod);
       const children = this.options.getChildren ? this.options.getChildren(mod) : [];
       const isOpen = this.expanded.has(key);
-      const row = list.createDiv({ cls: "cl-modrow" });
+      const hidden = this.options.isHidden ? this.options.isHidden(mod) : false;
+      const row = list.createDiv({ cls: "cl-modrow" + (hidden ? " is-hidden" : "") });
       row.style.paddingLeft = 8 + depth * 18 + "px";
       const toggle = row.createDiv({ cls: "cl-modrow-toggle" });
       if (children.length) {
@@ -23351,6 +23352,17 @@ var ModuleManagerModal = class extends Modal {
       main.createDiv({ cls: "cl-modrow-name", text: mod.name });
       const folder = this.options.getFolder ? this.options.getFolder(mod) : mod.folder || "";
       if (folder) main.createDiv({ cls: "cl-modrow-path", text: folder });
+      const vis = row.createEl("button", {
+        cls: "cl-btn cl-modrow-vis",
+        text: hidden ? "\u663E\u793A" : "\u9690\u85CF"
+      });
+      vis.setAttribute("aria-label", hidden ? "\u663E\u793A\u6A21\u5757" : "\u9690\u85CF\u6A21\u5757");
+      vis.title = hidden ? "\u5728\u5DE6\u4FA7\u5BFC\u822A\u91CC\u663E\u793A\u8BE5\u6A21\u5757" : "\u4ECE\u5DE6\u4FA7\u5BFC\u822A\u91CC\u9690\u85CF\u8BE5\u6A21\u5757";
+      if (hidden) vis.addClass("is-hidden");
+      vis.onclick = async () => {
+        if (this.options.onToggleHidden) await this.options.onToggleHidden(mod);
+        this.renderList();
+      };
       const edit = row.createEl("button", { cls: "cl-btn", text: "\u7F16\u8F91" });
       edit.onclick = () => {
         this.close();
@@ -24287,15 +24299,43 @@ var NovalView = class extends ItemView {
       (item) => String(item || "").replace(/^\/+|\/+$/g, "").toLowerCase() === dir
     );
   }
+  // 某个模块当前是否被隐藏（按文件夹判定）
+  isModuleHidden(mod) {
+    const dir = this.moduleTargetFolder(mod);
+    return !!dir && this.isHiddenModuleFolder(dir);
+  }
+  // 隐藏/显示模块：写入 hiddenModuleFolders 并持久化，然后刷新导航。
+  // 文件夹本身与白板读写都不受影响，只是从导航和模块列表里移出/移入。
+  async toggleModuleHidden(mod) {
+    if (!mod) return;
+    const dir = this.moduleTargetFolder(mod);
+    if (!dir) return;
+    const hidden = (this.plugin.settings.hiddenModuleFolders || []).slice();
+    const norm = (p) => String(p || "").replace(/^\/+|\/+$/g, "").toLowerCase();
+    const at = hidden.findIndex((p) => norm(p) === norm(dir));
+    if (at >= 0) {
+      hidden.splice(at, 1);
+      new Notice("\u5DF2\u663E\u793A\u6A21\u5757\u300C" + mod.name + "\u300D");
+    } else {
+      hidden.push(dir);
+      new Notice("\u5DF2\u9690\u85CF\u6A21\u5757\u300C" + mod.name + "\u300D");
+    }
+    this.plugin.settings.hiddenModuleFolders = hidden;
+    await this.plugin.saveSettings();
+    const hiding = at < 0;
+    if (hiding && this.active === moduleIdOf(mod)) this.active = "home";
+    this.render();
+  }
   // 只排除工具/AI 目录、速记卡目录和用户手动删掉的目录；
   // 附件、媒体文件夹同样是模块，按文件树正常显示
-  isModuleFolderIgnored(path) {
+  isModuleFolderIgnored(path, includeHidden) {
     const dir = String(path || "").replace(/^\/+|\/+$/g, "");
     if (!dir) return true;
     if (dir === this.cardFolderPath()) return true;
     if (this.isCanvasModuleFolder(dir)) return true;
     if (isToolFolder(dir)) return true;
-    return this.isHiddenModuleFolder(dir);
+    if (!includeHidden && this.isHiddenModuleFolder(dir)) return true;
+    return false;
   }
   /* 用户是否为这个文件夹显式建过模块（id 非 dir: 自动同步）。
    * 画布文件夹与用户模块同名时，靠这个判断把模块保留下来。 */
@@ -24319,7 +24359,7 @@ var NovalView = class extends ItemView {
   }
   /* 文件夹 → 模块：优先复用 settings 里的配置（名称/图标/颜色），
    * 没有配置时生成一个临时模块（id = dir:路径），文件树里的文件夹也能直接进入。 */
-  moduleForFolder(path) {
+  moduleForFolder(path, includeHidden) {
     const dir = String(path || "").replace(/^\/+|\/+$/g, "");
     if (!dir) return null;
     if (this.isCanvasModuleFolder(dir)) return null;
@@ -24327,7 +24367,7 @@ var NovalView = class extends ItemView {
       (mod) => this.moduleTargetFolder(mod).toLowerCase() === dir.toLowerCase()
     );
     if (configured) return configured;
-    if (this.isModuleFolderIgnored(dir)) return null;
+    if (this.isModuleFolderIgnored(dir, includeHidden)) return null;
     if (!this.app.vault.getAbstractFileByPath(dir)) return null;
     const name = dir.split("/").pop();
     return {
@@ -24358,13 +24398,13 @@ var NovalView = class extends ItemView {
     if (value.startsWith("dir:")) return this.moduleForFolder(value.slice(4));
     return null;
   }
-  submodulesOf(mod) {
+  submodulesOf(mod, includeHidden) {
     const dir = this.moduleTargetFolder(mod);
     if (!dir) return [];
     const node = this.app.vault.getAbstractFileByPath(dir);
     if (!node || !Array.isArray(node.children)) return [];
-    const children = node.children.filter((child) => Array.isArray(child.children)).filter((child) => !this.isModuleFolderIgnored(child.path));
-    return sortChildrenBySidebarSorter(children, dir, this.app).map((child) => this.moduleForFolder(child.path)).filter(Boolean);
+    const children = node.children.filter((child) => Array.isArray(child.children)).filter((child) => !this.isModuleFolderIgnored(child.path, includeHidden));
+    return sortChildrenBySidebarSorter(children, dir, this.app).map((child) => this.moduleForFolder(child.path, includeHidden)).filter(Boolean);
   }
   moduleNoteFiles(mod) {
     return this.moduleFiles(mod).filter(
@@ -24385,12 +24425,13 @@ var NovalView = class extends ItemView {
   }
   /* 导航根节点：没有被别的模块文件夹包含的配置模块。
    * 顶层模块是用户挑出来的「入口」，入口以下则完全镜像文件树。 */
-  rootModules() {
+  rootModules(includeHidden) {
     const mods = this.getModules();
     const dirs = mods.map((mod) => this.moduleTargetFolder(mod)).filter(Boolean);
     const roots = mods.filter((mod) => {
       const dir = this.moduleTargetFolder(mod);
       if (dir && this.isCanvasModuleFolder(dir)) return false;
+      if (dir && !includeHidden && this.isHiddenModuleFolder(dir)) return false;
       if (!dir) return true;
       return !dirs.some((other) => other && other !== dir && dir.startsWith(other + "/"));
     });
@@ -24681,6 +24722,10 @@ var NovalView = class extends ItemView {
     menu.addItem(
       (item) => item.setTitle("\u7F16\u8F91\u6A21\u5757\u2026").setIcon("settings").onClick(() => this.openModuleEditor(mod))
     );
+    const hidden = this.isModuleHidden(mod);
+    menu.addItem(
+      (item) => item.setTitle(hidden ? "\u663E\u793A\u6A21\u5757" : "\u9690\u85CF\u6A21\u5757").setIcon(hidden ? "eye" : "eye-off").onClick(() => void this.toggleModuleHidden(mod))
+    );
     menu.addSeparator();
     menu.addItem(
       (item) => item.setTitle("\u5220\u9664\u6A21\u5757\u2026").setIcon("trash").onClick(() => {
@@ -24939,10 +24984,13 @@ var NovalView = class extends ItemView {
   }
   openModuleManager() {
     new ModuleManagerModal(this.app, {
-      getRootModules: () => this.rootModules(),
-      getChildren: (mod) => this.submodulesOf(mod),
+      // 管理界面传 includeHidden=true，隐藏的模块也要列出来，方便在这里恢复显示
+      getRootModules: () => this.rootModules(true),
+      getChildren: (mod) => this.submodulesOf(mod, true),
       getAllModules: () => this.getModules(),
       getFolder: (mod) => this.moduleTargetFolder(mod),
+      isHidden: (mod) => this.isModuleHidden(mod),
+      onToggleHidden: (mod) => this.toggleModuleHidden(mod),
       onCreate: () => this.openModuleEditor(null),
       onEdit: (mod) => this.openModuleEditor(mod),
       onDelete: async (mod) => {

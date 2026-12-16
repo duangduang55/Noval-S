@@ -2216,6 +2216,20 @@ body.theme-dark {
   margin-right: 0;
 }
 
+/* 隐藏/显示按钮：隐藏态弱化显示，提示该模块当前不在导航里 */
+.cl-modaleditor .cl-modrow .cl-btn.cl-modrow-vis {
+  color: var(--text-muted);
+}
+
+.cl-modaleditor .cl-modrow .cl-btn.cl-modrow-vis.is-hidden {
+  color: var(--text-accent);
+  border-color: var(--background-modifier-border-hover);
+}
+
+.cl-modaleditor .cl-modrow.is-hidden .cl-modrow-name {
+  color: var(--text-muted);
+}
+
 .cl-modaleditor .cl-modrow-grip {
   display: none;
 }
