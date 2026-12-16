@@ -460,9 +460,28 @@ body.theme-dark {
 .noval-view .cl-preview-host .inline-title {
   display: none;
 }
+/* 隐藏嵌入 view 自带的原生面包屑（工作 / 固定资产 / …），
+   改用 .cl-preview-crumbs 的插件 chip 面包屑，点击回到 Noval-S 目录。 */
+.noval-view .cl-preview-host .view-header-title-parent {
+  display: none !important;
+}
+/* 预览态：外层 cl-scroll 不再滚动，只由笔记自己的 cm-scroller 滚动，
+   避免"两个上下滚动条"。host 用 flex 填满剩余高度，尺寸随窗口自适应。 */
+.noval-view .cl-main .cl-scroll.cl-preview-active {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 22px 24px 0;
+}
+.noval-view .cl-scroll.cl-preview-active .cl-preview-host {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
 .noval-view .cl-preview-head {
   display: flex;
   align-items: center;
+  flex: none;
   gap: 10px;
   padding-bottom: 12px;
   margin-bottom: 18px;

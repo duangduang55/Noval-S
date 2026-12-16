@@ -1,7 +1,7 @@
 {
   "id": "noval-s",
   "name": "Noval-S",
-  "version": "0.9.22",
+  "version": "0.9.23",
   "minAppVersion": "1.13.0",
   "description": "本地工作台：模块视图、速记卡片与画布集合并为一个插件.",
   "author": "duangduang55",

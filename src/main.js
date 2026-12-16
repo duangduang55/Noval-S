@@ -2913,13 +2913,30 @@ var NovalView = class extends ItemView {
   }
   /** 在右侧主体里内联打开真实的 Obsidian 笔记视图（含原始属性 UI / greatbase 控件） */
   async renderPreview(el, file) {
-    el.addClass("cl-preview");
+    el.addClass("cl-preview", "cl-preview-active");
     const head = el.createDiv({ cls: "cl-preview-head" });
     const back = head.createDiv({ cls: "cl-preview-back", attr: { role: "button", tabindex: "0" } });
     setIcon(back, "arrow-left");
     back.setAttribute("aria-label", "\u8FD4\u56DE");
     back.onclick = () => this.closePreview();
-    head.createDiv({ cls: "cl-preview-title", text: file.basename || file.name });
+    /* 预览页面包屑：沿用模块视图的 chip 样式（工作台 / 工作 / 固定资产 / 当前笔记）。
+     * 原生 Obsidian view-header-breadcrumb 会被 CSS 隐藏；这里每个 chip 点击都
+     * 回到 Noval-S 自己的目录视图（this.go），而不是 Obsidian 的文件浏览器。 */
+    const crumbs = head.createDiv({ cls: "cl-preview-crumbs cl-mdv-crumbs" });
+    const homeChip = crumbs.createSpan({
+      cls: "cl-mdv-chip",
+      text: this.plugin.settings.workspaceName || "\u5DE5\u4F5C\u53F0"
+    });
+    homeChip.onclick = () => this.go("home");
+    const fileMod = this.moduleForFile(file);
+    const chain = fileMod ? this.modulePath(fileMod) : [];
+    chain.forEach((node) => {
+      crumbs.createSpan({ cls: "cl-mdv-csep", text: "/" });
+      const chip = crumbs.createSpan({ cls: "cl-mdv-chip", text: node.name });
+      chip.onclick = () => this.go(moduleIdOf(node));
+    });
+    crumbs.createSpan({ cls: "cl-mdv-csep", text: "/" });
+    crumbs.createEl("b", { text: file.basename || file.name });
     const openTab = head.createDiv({ cls: "cl-preview-opentab", attr: { role: "button", tabindex: "0" } });
     setIcon(openTab, "external-link");
     openTab.setAttribute("aria-label", "\u5728\u65B0\u6807\u7B7E\u9875\u6253\u5F00");
