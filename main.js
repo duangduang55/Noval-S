@@ -23329,7 +23329,7 @@ var ModuleManagerModal = class extends Modal {
       const children = this.options.getChildren ? this.options.getChildren(mod) : [];
       const isOpen = this.expanded.has(key);
       const hidden = this.options.isHidden ? this.options.isHidden(mod) : false;
-      const row = list.createDiv({ cls: "cl-modrow" + (hidden ? " is-hidden" : "") });
+      const row = list.createDiv({ cls: "cl-modrow" + (hidden ? " cl-modrow-hidden" : "") });
       row.style.paddingLeft = 8 + depth * 18 + "px";
       const toggle = row.createDiv({ cls: "cl-modrow-toggle" });
       if (children.length) {
@@ -23358,7 +23358,7 @@ var ModuleManagerModal = class extends Modal {
       });
       vis.setAttribute("aria-label", hidden ? "\u663E\u793A\u6A21\u5757" : "\u9690\u85CF\u6A21\u5757");
       vis.title = hidden ? "\u5728\u5DE6\u4FA7\u5BFC\u822A\u91CC\u663E\u793A\u8BE5\u6A21\u5757" : "\u4ECE\u5DE6\u4FA7\u5BFC\u822A\u91CC\u9690\u85CF\u8BE5\u6A21\u5757";
-      if (hidden) vis.addClass("is-hidden");
+      if (hidden) vis.addClass("cl-modrow-vis-hidden");
       vis.onclick = async () => {
         if (this.options.onToggleHidden) await this.options.onToggleHidden(mod);
         this.renderList();

@@ -2220,12 +2220,12 @@ body.theme-dark {
   color: var(--text-muted);
 }
 
-.cl-modaleditor .cl-modrow .cl-btn.cl-modrow-vis.is-hidden {
+.cl-modaleditor .cl-modrow .cl-btn.cl-modrow-vis.cl-modrow-vis-hidden {
   color: var(--text-accent);
   border-color: var(--background-modifier-border-hover);
 }
 
-.cl-modaleditor .cl-modrow.is-hidden .cl-modrow-name {
+.cl-modaleditor .cl-modrow.cl-modrow-hidden .cl-modrow-name {
   color: var(--text-muted);
 }
 
