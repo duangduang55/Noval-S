@@ -22732,6 +22732,22 @@ function fileKind(file) {
   if (THUMB_DOC_EXT.has(ext)) return "doc";
   return "other";
 }
+function fileTypeInfo(file) {
+  const key = fileKind(file);
+  const ext = String(file && file.extension || "").toLowerCase();
+  let icon = {
+    note: "file-text",
+    image: "image",
+    video: "video",
+    audio: "music",
+    doc: "file-text",
+    other: "file"
+  }[key] || "file";
+  if (ext === "pdf") icon = "file-text";
+  if (["zip", "rar", "7z", "tar", "gz"].includes(ext)) icon = "archive";
+  if (ext === "base") icon = "database";
+  return { key, icon, label: THUMB_KIND_LABELS[key] || "\u6587\u4EF6" };
+}
 function stripNoteBody(raw) {
   const text = String(raw || "").replace(/^\uFEFF/, "");
   const fm = text.match(/^---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n?/);
@@ -24546,10 +24562,12 @@ var NovalView = class extends ItemView {
     const children = node.children.filter((child) => Array.isArray(child.children)).filter((child) => !this.isModuleFolderIgnored(child.path, includeHidden));
     return sortChildrenBySidebarSorter(children, dir, this.app).map((child) => this.moduleForFolder(child.path, includeHidden)).filter(Boolean);
   }
+  /* 模块收录的文件：不再只认 .md，而是展示文件夹里的所有文件
+     （图片、PDF、视频、音频、Obsidian Base 等），与 Obsidian 文件树一致。
+     仍沿用 isIgnoredPath 排除系统/隐藏文件；白板(.noval/.canvas)在别处有独立入口，
+     这里一并列出也无妨——它们是真实文件，用户点开就是对应编辑器。 */
   moduleNoteFiles(mod) {
-    return this.moduleFiles(mod).filter(
-      (file) => String(file.extension || "").toLowerCase() === "md"
-    );
+    return this.moduleFiles(mod);
   }
   // 含所有后代的笔记数；循环引用时用 visited 兜底，避免死循环
   moduleTreeNoteFiles(mod, visited) {
@@ -28152,7 +28170,7 @@ var NovalView = class extends ItemView {
               toggleSelect(file.path);
             };
           } else {
-            setIcon(glyph, "file-text");
+            setIcon(glyph, fileTypeInfo(file).icon);
           }
           const main = row.createDiv({ cls: "cl-mdv-rowmain" });
           main.createDiv({ cls: "cl-mdv-rowtitle", text: file.basename });
@@ -28186,8 +28204,9 @@ var NovalView = class extends ItemView {
       items.forEach((entry) => {
         const file = entry.file;
         const picked = this._mdSel.has(file.path);
+        const info = fileTypeInfo(file);
         const tile = grid.createDiv({
-          cls: "cl-md-tile cl-md-kind-note" + (this._mdMulti && picked ? " is-selected" : "")
+          cls: "cl-md-tile cl-md-kind-" + info.key + (this._mdMulti && picked ? " is-selected" : "")
         });
         tile.setAttribute("draggable", "true");
         tile.dataset.path = file.path;
@@ -28195,7 +28214,13 @@ var NovalView = class extends ItemView {
         tile.addEventListener("dragend", () => this.endFileDrag());
         if (entry.depth > 0 && entry.owner) paintDepth(tile, entry, tint);
         const thumb = tile.createDiv({ cls: "cl-md-thumb" });
-        paintNoteThumb(this.app, thumb, file);
+        if (info.key === "note") {
+          paintNoteThumb(this.app, thumb, file);
+        } else if (info.key === "image" || info.key === "video") {
+          paintMediaThumb(this.app, thumb, file, info.key);
+        } else {
+          setIcon(thumb, info.icon);
+        }
         if (this._mdMulti) {
           const check = tile.createDiv({ cls: "cl-md-tilecheck" });
           const box = check.createEl("input", {
@@ -28209,7 +28234,7 @@ var NovalView = class extends ItemView {
         }
         tile.createDiv({ cls: "cl-md-tilename", text: file.basename });
         const tileMeta = tile.createDiv({ cls: "cl-md-tilemeta" });
-        tileMeta.createSpan({ text: "\u7B14\u8BB0" });
+        tileMeta.createSpan({ text: info.label });
         tileMeta.createSpan({ text: fmtSize(file.stat.size) });
         if (entry.depth > 0 && entry.owner) {
           const badge = tile.createDiv({ cls: "cl-md-tilemod" });
