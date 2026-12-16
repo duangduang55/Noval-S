@@ -22625,17 +22625,6 @@ var DEFAULT_SETTINGS = {
   // 待办存储模式：all = 永远一个文件；year = 每年一个；month = 每月一个。
   todoMode: "all"
 };
-var ACTIVE_STATUSES = [
-  "active",
-  "reading",
-  "draft",
-  "idea",
-  "doing",
-  "in-progress",
-  "\u8FDB\u884C\u4E2D",
-  "\u5728\u8BFB",
-  "\u8349\u7A3F"
-];
 function getFm(app, file) {
   try {
     const cache = app.metadataCache.getFileCache(file);
@@ -26363,11 +26352,15 @@ var NovalView = class extends ItemView {
     const modMore = modHead.createDiv({ cls: "cl-hm-more", text: "\u7BA1\u7406 \u203A" });
     modMore.onclick = () => this.openSettings();
     const modGrid = modCard.createDiv({ cls: "cl-hm-mods" });
-    const ranked = modules.map((mod) => {
-      const files = this.moduleNoteFiles(mod);
-      const active = files.filter(
-        (f) => ACTIVE_STATUSES.includes(String(getFm(this.app, f).status || "").toLowerCase())
-      ).length;
+    const visibleRoots = this.rootModules().filter((mod) => {
+      const dir = this.moduleTargetFolder(mod);
+      return !!dir && !!this.app.vault.getAbstractFileByPath(dir);
+    });
+    const ranked = visibleRoots.map((mod) => {
+      const children = this.submodulesOf(mod);
+      const files = children.length ? this.moduleTreeNoteFiles(mod) : this.moduleNoteFiles(mod);
+      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1e3;
+      const active = files.filter((f) => (f.stat && f.stat.mtime || 0) >= weekAgo).length;
       return { mod, total: files.length, active };
     }).sort((a, b) => b.active - a.active || b.total - a.total).slice(0, 5);
     ranked.forEach((entry, index) => {
@@ -26384,7 +26377,7 @@ var NovalView = class extends ItemView {
         text: String(entry.total).padStart(2, "0")
       });
       row.createSpan({ cls: "cl-hm-modunit", text: "\u7BC7" });
-      row.createSpan({ cls: "cl-hm-modlive", text: entry.active + " \u8FDB\u884C\u4E2D" });
+      row.createSpan({ cls: "cl-hm-modlive", text: "\u8FD17\u5929 " + entry.active + " \u7BC7\u66F4\u65B0" });
       const bar = tile.createDiv({ cls: "cl-hm-modbar" });
       const fill = bar.createEl("i");
       fill.style.width = (entry.total ? Math.round(entry.active / entry.total * 100) : 0) + "%";

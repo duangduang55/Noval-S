@@ -4431,11 +4431,24 @@ var NovalView = class extends ItemView {
     const modMore = modHead.createDiv({ cls: "cl-hm-more", text: "\u7BA1\u7406 \u203A" });
     modMore.onclick = () => this.openSettings();
     const modGrid = modCard.createDiv({ cls: "cl-hm-mods" });
-    const ranked = modules.map((mod) => {
-      const files = this.moduleNoteFiles(mod);
-      const active = files.filter(
-        (f) => ACTIVE_STATUSES.includes(String(getFm(this.app, f).status || "").toLowerCase())
-      ).length;
+    /* 模块脉搏与左侧导航保持同一口径：
+     *   - 只列可见的根模块（rootModules 已排除隐藏模块、子模块、画布模块）；
+     *   - 再排除文件夹已被删除的残留配置项，避免“已删除的模块”仍出现；
+     *   - 计数含子模块（有子文件夹时用 moduleTreeNoteFiles），避免
+     *     “模块下明明有笔记却显示 0 篇”。 */
+    const visibleRoots = this.rootModules().filter((mod) => {
+      const dir = this.moduleTargetFolder(mod);
+      return !!dir && !!this.app.vault.getAbstractFileByPath(dir);
+    });
+    const ranked = visibleRoots.map((mod) => {
+      const children = this.submodulesOf(mod);
+      const files = children.length ? this.moduleTreeNoteFiles(mod) : this.moduleNoteFiles(mod);
+      /* 活跃度 = 近 7 天更新过的笔记数。
+       * 旧口径用 frontmatter status（进行中/在读/草稿等），但库里几乎没有笔记
+       * 会填这个字段，导致所有模块都显示“0 进行中”、排序只能靠总数。
+       * 改用文件修改时间作为活跃度信号，更贴近“最近在忙什么”的直觉。 */
+      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const active = files.filter((f) => (f.stat && f.stat.mtime || 0) >= weekAgo).length;
       return { mod, total: files.length, active };
     }).sort((a, b) => b.active - a.active || b.total - a.total).slice(0, 5);
     ranked.forEach((entry, index) => {
@@ -4452,7 +4465,7 @@ var NovalView = class extends ItemView {
         text: String(entry.total).padStart(2, "0")
       });
       row.createSpan({ cls: "cl-hm-modunit", text: "\u7BC7" });
-      row.createSpan({ cls: "cl-hm-modlive", text: entry.active + " \u8FDB\u884C\u4E2D" });
+      row.createSpan({ cls: "cl-hm-modlive", text: "\u8FD17\u5929 " + entry.active + " \u7BC7\u66F4\u65B0" });
       const bar = tile.createDiv({ cls: "cl-hm-modbar" });
       const fill = bar.createEl("i");
       fill.style.width = (entry.total ? Math.round(entry.active / entry.total * 100) : 0) + "%";
