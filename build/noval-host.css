@@ -434,6 +434,31 @@ body.theme-dark {
   max-width: none;
   margin: 0 auto;
 }
+/* 真实 Obsidian 笔记视图的容器：给它一个确定高度，让 Obsidian 自己的
+   cm-scroller 在内部滚动（和普通笔记标签页一致）；同时去掉游离 leaf 的 resize handle。 */
+.noval-view .cl-preview-host {
+  position: relative;
+  height: calc(100vh - 190px);
+  min-height: 420px;
+}
+.noval-view .cl-preview-host > .workspace-leaf {
+  height: 100%;
+  background: transparent;
+}
+.noval-view .cl-preview-host > .workspace-leaf > .workspace-leaf-resize-handle {
+  display: none;
+}
+.noval-view .cl-preview-host .workspace-leaf-content {
+  background: transparent;
+}
+.noval-view .cl-preview-host .markdown-reading-view,
+.noval-view .cl-preview-host .markdown-source-view,
+.noval-view .cl-preview-host .bases-view {
+  padding: 0;
+}
+.noval-view .cl-preview-host .inline-title {
+  display: none;
+}
 .noval-view .cl-preview-head {
   display: flex;
   align-items: center;
@@ -477,44 +502,6 @@ body.theme-dark {
   color: var(--text-error);
   padding: 12px 0;
 }
-.noval-view .cl-preview-props {
-  margin: 0 0 18px;
-  padding: 10px 12px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 8px;
-  background: var(--background-secondary);
-}
-.noval-view .cl-preview-prop {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 3px 0;
-  font-size: 13px;
-  line-height: 1.5;
-}
-.noval-view .cl-preview-prop-key {
-  flex: 0 0 100px;
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.noval-view .cl-preview-prop-val {
-  flex: 1;
-  min-width: 0;
-  color: var(--text-normal);
-  overflow-wrap: anywhere;
-}
-.noval-view .cl-preview-prop-tag {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--background-modifier-hover);
-  color: var(--text-accent);
-  font-size: 12px;
-}
-
 /* ---------------- 模块卡片 ---------------- */
 .noval-view .cl-cards {
   display: grid;

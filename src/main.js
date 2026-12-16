@@ -8,8 +8,7 @@ var {
   Menu,
   debounce,
   setIcon,
-  addIcon,
-  MarkdownRenderer
+  addIcon
 } = require("obsidian");
 var NovalBundle = require("../vendor/noval-notes-core.js");
 var NovalBoardBundle = require("../vendor/noval-board-core.js");
@@ -2399,6 +2398,7 @@ var NovalView = class extends ItemView {
     }
     this.destroyGallery();
     this.destroyNotes();
+    this.destroyPreviewLeaf();
   }
   /* 侧栏一展开，视图宽度就变，但窗口宽度不变，所以断点必须量视图自身。
      ResizeObserver 盯着视图容器，实时把宽度换算成三档类名和一个留白变量。 */
@@ -2898,12 +2898,20 @@ var NovalView = class extends ItemView {
     }
     this.app.workspace.getLeaf("tab").openFile(file);
   }
+  /** 销毁内联预览用的真实 Obsidian leaf（切页 / 重绘 / 关闭时调用） */
+  destroyPreviewLeaf() {
+    const leaf = this._previewLeaf;
+    this._previewLeaf = null;
+    if (!leaf) return;
+    try { leaf.containerEl.remove(); } catch (e) { /* noop */ }
+    try { leaf.detach(); } catch (e) { /* noop */ }
+  }
   /** 关闭内联预览，回到之前的模块页 */
   closePreview() {
     this._previewFile = null;
     this.render();
   }
-  /** 在右侧主体里内联渲染 md / .base 笔记 */
+  /** 在右侧主体里内联打开真实的 Obsidian 笔记视图（含原始属性 UI / greatbase 控件） */
   async renderPreview(el, file) {
     el.addClass("cl-preview");
     const head = el.createDiv({ cls: "cl-preview-head" });
@@ -2916,46 +2924,26 @@ var NovalView = class extends ItemView {
     setIcon(openTab, "external-link");
     openTab.setAttribute("aria-label", "\u5728\u65B0\u6807\u7B7E\u9875\u6253\u5F00");
     openTab.onclick = () => this.app.workspace.getLeaf("tab").openFile(file);
-    const ext = String(file.extension || "").toLowerCase();
-    if (ext !== BASE_EXT) this.renderPreviewProperties(el, file);
-    const body = el.createDiv({ cls: "cl-preview-body markdown-rendered" });
+    const host = el.createDiv({ cls: "cl-preview-host" });
     try {
-      if (ext === BASE_EXT) {
-        await MarkdownRenderer.render(this.app, `![[${file.path}]]`, body, file.path, this);
-      } else {
-        const raw = await this.app.vault.read(file);
-        await MarkdownRenderer.render(this.app, stripNoteBody(raw), body, file.path, this);
+      // 用本视图自身的 leaf 构造器创建一个游离 leaf，openFile 会自动选对视图类型
+      // （md → markdown、.base → bases），并渲染 Obsidian 原生属性面板与插件控件。
+      const LeafCtor = this.leaf && this.leaf.constructor;
+      if (!LeafCtor) throw new Error("leaf constructor unavailable");
+      const leaf = new LeafCtor(this.app);
+      this._previewLeaf = leaf;
+      host.appendChild(leaf.containerEl);
+      const ext = String(file.extension || "").toLowerCase();
+      if (ext !== BASE_EXT) {
+        // md：先设为阅读模式再载入文件，属性面板仍会渲染
+        await leaf.setViewState({ type: "markdown", state: { mode: "preview" }, active: false });
       }
+      await leaf.openFile(file);
     } catch (err) {
-      body.empty();
+      this.destroyPreviewLeaf();
       const msg = err && err.message ? err.message : String(err);
-      body.createDiv({ cls: "cl-preview-error", text: "\u9884\u89C8\u5931\u8D25\uFF1A" + msg });
+      host.createDiv({ cls: "cl-preview-error", text: "\u9884\u89C8\u5931\u8D25\uFF1A" + msg });
     }
-  }
-  /** 把笔记 frontmatter 渲染成 Obsidian 风格的属性列表 */
-  renderPreviewProperties(el, file) {
-    const fm = getFm(this.app, file);
-    const keys = Object.keys(fm || {}).filter((k) => k !== "position");
-    if (!keys.length) return;
-    const box = el.createDiv({ cls: "cl-preview-props" });
-    keys.forEach((key) => {
-      const value = fm[key];
-      const row = box.createDiv({ cls: "cl-preview-prop" });
-      row.createDiv({ cls: "cl-preview-prop-key", text: key });
-      const valEl = row.createDiv({ cls: "cl-preview-prop-val" });
-      if (key === "tags" && (Array.isArray(value) || typeof value === "string")) {
-        const tags = Array.isArray(value) ? value : String(value).split(/[\s,]+/);
-        tags.filter(Boolean).forEach((t) => {
-          valEl.createSpan({ cls: "cl-preview-prop-tag", text: "#" + String(t).replace(/^#/, "") });
-        });
-      } else if (Array.isArray(value)) {
-        valEl.textContent = value.map((v) => (v && typeof v === "object" ? JSON.stringify(v) : String(v))).join(", ");
-      } else if (value && typeof value === "object") {
-        valEl.textContent = JSON.stringify(value);
-      } else {
-        valEl.textContent = value == null ? "" : String(value);
-      }
-    });
   }
   /* 删除模块 = Obsidian 删除文件夹：
    * 整个文件夹连同子文件夹、子模块、笔记与附件一起，按仓库「删除文件」的设置处理
@@ -3748,6 +3736,7 @@ var NovalView = class extends ItemView {
   }
   go(id) {
     this._previewFile = null;
+    this.destroyPreviewLeaf();
     if (this.active === "canvas" && id !== "canvas") this.destroyGallery();
     if (this.active === "notes" && id !== "notes") this.destroyNotes();
     const mod = this.moduleById(id);
@@ -3989,6 +3978,7 @@ var NovalView = class extends ItemView {
     this._contentFiles = this._mdFiles.filter(isContentFile);
     if (this.active !== "canvas") this.destroyGallery();
     if (this.active !== "notes") this.destroyNotes();
+    this.destroyPreviewLeaf();
     this.contentEl.empty();
     this.contentEl.addClass("cl-content");
     const root = this.contentEl.createDiv({ cls: "cl-app" });

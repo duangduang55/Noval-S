@@ -3,7 +3,7 @@
 > 一个插件，四样东西：**工作台模块视图**、**数据库入口**、**速记卡片**、**画布集**。启用这一个就够了。
 
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.13.0%2B-7c6df2)](https://obsidian.md)
-[![Version](https://img.shields.io/badge/version-0.9.21-blue)](https://github.com/duangduang55/Noval-S/releases)
+[![Version](https://img.shields.io/badge/version-0.9.22-blue)](https://github.com/duangduang55/Noval-S/releases)
 [![Desktop only](https://img.shields.io/badge/platform-desktop-lightgrey)](#)
 
 ## 界面预览
@@ -70,6 +70,9 @@
 需要从源码手动安装的话，到 [Releases](https://github.com/duangduang55/Noval-S/releases) 下载最新版的 `main.js`、`manifest.json`、`styles.css`，放进库目录下的 `.obsidian/plugins/noval-s/`，再到设置里刷新并启用。
 
 ## 更新日志
+
+### 0.9.22
+- 内联预览改为嵌入真实 Obsidian 笔记视图：显示原生属性面板及 greatbase 等插件的自定义属性控件，`.base` 文件显示完整表格视图；可直接在预览中编辑属性与正文。
 
 ### 0.9.21
 - 内联预览的主体宽度改为 80% 视口宽度，内容不再挤在窄栏里。
