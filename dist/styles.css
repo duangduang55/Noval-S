@@ -7259,7 +7259,7 @@ body.theme-light .noval-view .cl-hm-todoico { background: rgba(95, 138, 74, 0.12
 .noval-view .cl-todo-item + .cl-todo-item { border-top: 1px solid var(--background-modifier-border-hover); }
 .noval-view .cl-todo-box { width: 18px; height: 18px; margin-top: 1px; flex: 0 0 auto; border: 1.5px solid var(--text-faint); border-radius: 5px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: transparent; }
 .noval-view .cl-todo-box:hover { border-color: #5f8a4a; }
-.noval-view .cl-todo-box .svg-icon { width: 13px; height: 13px; }
+.noval-view .cl-todo-box .svg-icon { width: 13px; height: 13px; flex-shrink: 0; }
 .noval-view .cl-todo-item.is-done .cl-todo-box { background: #5f8a4a; border-color: #5f8a4a; color: #fff; }
 .noval-view .cl-todo-text { flex: 1; font-size: 13px; line-height: 1.5; color: var(--text-normal); word-break: break-word; }
 .noval-view .cl-todo-item.is-done .cl-todo-text { color: var(--text-faint); text-decoration: line-through; }
@@ -7273,14 +7273,13 @@ body.theme-light .noval-view .cl-hm-todoico { background: rgba(95, 138, 74, 0.12
 .noval-view .cl-todo-item:focus-within .cl-todo-ops { opacity: 1; }
 .noval-view .cl-todo-iact { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
 .noval-view .cl-todo-iact:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
-.noval-view .cl-todo-iact .svg-icon { width: 14px; height: 14px; }
+.noval-view .cl-todo-iact .svg-icon { width: 14px; height: 14px; flex-shrink: 0; }
 .noval-view .cl-todo-editinput { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid #5f8a4a; border-radius: 6px; background: var(--background-primary); color: var(--text-normal); font-size: 13px; font-family: inherit; outline: none; }
-/* 编辑态：输入框独占整行，隐藏正文/标签/操作按钮，避免挤出布局 */
-.noval-view .cl-todo-item.is-editing { flex-wrap: wrap; }
+/* 编辑态：隐藏正文/标签/操作按钮，输入框与勾选框保持同一行，占据剩余空间 */
 .noval-view .cl-todo-item.is-editing .cl-todo-text,
 .noval-view .cl-todo-item.is-editing .cl-todo-pill,
 .noval-view .cl-todo-item.is-editing .cl-todo-ops { display: none; }
-.noval-view .cl-todo-item.is-editing .cl-todo-editinput { flex: 1 1 100%; }
+.noval-view .cl-todo-item.is-editing .cl-todo-editinput { flex: 1; min-width: 0; }
 /* 推迟日期选择弹窗 */
 .noval-view .cl-todo-datequick { display: flex; gap: 8px; margin-top: 12px; }
 .noval-view .cl-todo-datequick .cl-btn { flex: 1; padding: 6px 8px; font-size: 12px; }
