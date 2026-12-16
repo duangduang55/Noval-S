@@ -7308,42 +7308,10 @@ body.theme-light .noval-view .cl-hm-todoico { background: rgba(95, 138, 74, 0.12
 .noval-view .cl-todo-empty .t { font-size: 14px; font-weight: 600; color: var(--text-normal); margin-bottom: 6px; }
 .noval-view .cl-todo-empty .s { font-size: 12px; line-height: 1.6; color: var(--text-muted); }
 
-/* ===== 扁平整体版：去「块套块」，让内容直接融入 Obsidian 页面 ===== */
-/* 内容居中、适度最大宽度：既不被卡片框住，也不在宽屏下被拉散 */
-.noval-view .cl-todo-page { max-width: 1180px; padding: 26px 34px 0; }
-/* 页头用一条细线收口，取代卡片 */
-.noval-view .cl-todo-head { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--background-modifier-border); }
-/* 快速添加：去掉整块边框，仅保留底部细线 */
-.noval-view .cl-todo-composer { padding: 8px 2px; margin-bottom: 12px; border: 0; border-bottom: 1px solid var(--background-modifier-border); border-radius: 0; background: transparent; }
-.noval-view .cl-todo-composer:focus-within { border-color: #5f8a4a; border-bottom-color: #5f8a4a; box-shadow: none; }
-/* 分段切换：去掉胶囊底，改为轻量下划线式 */
-.noval-view .cl-todo-seg { gap: 4px; padding: 0; border-radius: 0; background: transparent; border-bottom: 1px solid var(--background-modifier-border); }
-.noval-view .cl-todo-seg-btn { padding: 8px 14px 10px; border-radius: 0; background: transparent; }
-.noval-view .cl-todo-seg-btn.is-active { background: transparent; box-shadow: none; color: #5f8a4a; border-bottom: 2px solid #5f8a4a; }
-/* 两栏：左侧清单 + 右侧统计，中间一条竖线分隔，不再各自成卡 */
-.noval-view .cl-todo-body { grid-template-columns: minmax(0,1fr) 260px; gap: 0; }
-.noval-view .cl-todo-list { gap: 0; }
-.noval-view .cl-todo-side { gap: 0; padding-left: 26px; border-left: 1px solid var(--background-modifier-border); }
-/* 日期分组：去边框/背景/圆角，仅保留标题行下的分隔 */
-.noval-view .cl-todo-group { border: 0; border-radius: 0; background: transparent; overflow: visible; }
-.noval-view .cl-todo-group + .cl-todo-group { border-top: 1px solid var(--background-modifier-border); }
-.noval-view .cl-todo-group-head { background: transparent; border-bottom: 0; padding: 14px 2px 8px; }
-.noval-view .cl-todo-group-head:hover { background: transparent; }
-.noval-view .cl-todo-group-items { padding: 0 0 8px; }
-/* 任务条目：贴着页面走，行间细线 */
-.noval-view .cl-todo-item { padding: 9px 2px; }
-.noval-view .cl-todo-item + .cl-todo-item { border-top-color: var(--background-modifier-border-hover); }
-/* 右侧统计：去卡片边框/背景，用横向细线分节 */
-.noval-view .cl-todo-sidecard { padding: 16px 2px; border: 0; border-radius: 0; background: transparent; }
-.noval-view .cl-todo-sidecard + .cl-todo-sidecard { border-top: 1px solid var(--background-modifier-border); }
-/* 空状态去虚线框 */
-.noval-view .cl-todo-empty { border: 0; border-radius: 0; background: transparent; }
-
 @media (max-width: 900px) {
-  .noval-view .cl-todo-page { padding: 20px 18px 0; }
+  .noval-view .cl-todo-page { padding: 24px 20px 0; }
   .noval-view .cl-todo-body { grid-template-columns: 1fr; }
-  .noval-view .cl-todo-side { flex-direction: row; flex-wrap: wrap; padding-left: 0; margin-top: 16px; border-left: 0; border-top: 1px solid var(--background-modifier-border); }
+  .noval-view .cl-todo-side { flex-direction: row; flex-wrap: wrap; }
   .noval-view .cl-todo-sidecard { flex: 1 1 160px; }
-  .noval-view .cl-todo-sidecard + .cl-todo-sidecard { border-top: 0; }
   .noval-view .cl-todo-head { flex-wrap: wrap; }
 }
