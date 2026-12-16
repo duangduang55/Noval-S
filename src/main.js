@@ -2369,11 +2369,29 @@ var NovalView = class extends ItemView {
     if (isToolFolder(dir)) return true;
     return this.isHiddenModuleFolder(dir);
   }
-  /* 画布文件夹归白板工作区使用，不再作为模块出现在导航里。
-   * 路径跟随画布子插件的设置，默认「画布」。 */
+  /* 用户是否为这个文件夹显式建过模块（id 非 dir: 自动同步）。
+   * 画布文件夹与用户模块同名时，靠这个判断把模块保留下来。 */
+  hasExplicitModuleAt(path) {
+    const dir = String(path || "").replace(/^\/+|\/+$/g, "").toLowerCase();
+    if (!dir) return false;
+    return this.getModules().some(
+      (mod) =>
+        !String(mod.id || "").startsWith("dir:") &&
+        this.moduleTargetFolder(mod).toLowerCase() === dir
+    );
+  }
+  /* 画布文件夹默认归白板工作区使用，不作为模块出现在导航里（路径跟随画布
+   * 子插件设置，默认「画布」）。但用户显式为它建了模块时保留显示，避免两者
+   * 同名时模块被悄悄隐藏；白板读写仍走 canvasFolderPath()，不受影响。 */
   isCanvasModuleFolder(path) {
-    const folder = this.plugin.canvasFolderPath();
-    return String(path || "").replace(/^\/+|\/+$/g, "").toLowerCase() === folder.toLowerCase();
+    const dir = String(path || "").replace(/^\/+|\/+$/g, "").toLowerCase();
+    if (!dir) return false;
+    const folder = String(this.plugin.canvasFolderPath()).replace(/^\/+|\/+$/g, "").toLowerCase();
+    // 当前画布路径：有用户显式模块时放行，否则作为画布目录过滤
+    if (dir === folder) return !this.hasExplicitModuleAt(dir);
+    // 默认画布名「画布」始终是保留目录，不因当前路径改到别处而重新冒出来
+    if (dir === "\u753B\u5E03") return true;
+    return false;
   }
   /* 文件夹 → 模块：优先复用 settings 里的配置（名称/图标/颜色），
    * 没有配置时生成一个临时模块（id = dir:路径），文件树里的文件夹也能直接进入。 */
@@ -6676,10 +6694,19 @@ module.exports = class NovalPlugin extends Plugin {
     const normalize = (value) => String(value || "").replace(/^\/+|\/+$/g, "");
     const keyOf = (value) => normalize(value).toLowerCase();
     const canvasKey = keyOf(this.canvasFolderPath());
-    const beforeCount = (this.settings.modules || []).length;
-    this.settings.modules = (this.settings.modules || []).filter(
-      (mod) => keyOf(mod.folder) !== canvasKey
+    // 画布文件夹若被用户显式建为模块（非 dir:），保留该模块，避免同名时
+    // 每次同步都把它从配置里删掉。
+    const explicitCanvas = (this.settings.modules || []).some(
+      (mod) =>
+        !String(mod.id || "").startsWith("dir:") &&
+        keyOf(mod.folder) === canvasKey
     );
+    const beforeCount = (this.settings.modules || []).length;
+    if (!explicitCanvas) {
+      this.settings.modules = (this.settings.modules || []).filter(
+        (mod) => keyOf(mod.folder) !== canvasKey
+      );
+    }
     let changed = this.settings.modules.length !== beforeCount;
     // 同一文件夹只留一条：用户配置的（非 dir:）优先，自动同步的 dir: 让位。
     // 新建模块时，文件夹的 create 事件可能抢先把 dir: 条目补进配置，
