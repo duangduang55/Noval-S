@@ -7315,3 +7315,79 @@ body.theme-light .noval-view .cl-hm-todoico { background: rgba(95, 138, 74, 0.12
   .noval-view .cl-todo-sidecard { flex: 1 1 160px; }
   .noval-view .cl-todo-head { flex-wrap: wrap; }
 }
+
+/* =====================================================================
+   一体化外壳（v0.7.9）：左侧导航 + 右侧主界面合成一整块连续 UI
+
+   过去左导航是「灰色画布 + ::before 浮起圆角面板」，右主区是「灰色画布
+   + .cl-scroll 浮起圆角面板」，中间留一条灰缝，看上去是两块独立卡片。
+   这里让两者共用同一块表面色，去掉浮起面板、圆角、投影和灰缝，只在
+   中间保留一条 1px 竖线分隔，整体观感变成一个连贯的界面。
+   只作用于插件外壳，卡片笔记 / 白板页的内容样式不受影响。
+   ===================================================================== */
+
+/* 统一色板挂到 .cl-app 上，左右共用；右侧 .cl-main 原有的同名变量保持
+   一致，避免画布页 / 卡片页出现第二套底色。 */
+.noval-view .cl-app {
+  --nv-canvas: #efefec;
+  --nv-pane: #fafaf8;
+  --nv-pane-2: #f4f4f1;
+  --nv-card: #ffffff;
+  --nv-line: #e7e7e2;
+  --nv-line-soft: #f0f0ec;
+  --nv-shadow: none;
+  background: var(--nv-pane);
+}
+
+.theme-dark .noval-view .cl-app {
+  --nv-canvas: var(--nv-dark-canvas);
+  --nv-pane: var(--nv-dark-pane);
+  --nv-pane-2: var(--nv-dark-hover);
+  --nv-card: var(--nv-dark-card);
+  --nv-line: var(--nv-dark-line);
+  --nv-line-soft: var(--nv-dark-hover-soft);
+  --nv-shadow: none;
+  background: var(--nv-pane);
+}
+
+/* 左导航：不再是灰色画布 + 浮起面板，直接是同一块连续表面，右侧一条竖线 */
+.noval-view .cl-nav {
+  padding: 10px 12px;
+  background: var(--nv-pane);
+  border-right: 1px solid var(--nv-line);
+}
+
+.noval-view .cl-nav::before {
+  display: none;
+}
+
+/* 右主区：去掉灰色画布和四周间隙，紧贴统一表面 */
+.noval-view .cl-main,
+.noval-view .cl-app.is-nav-collapsed .cl-main {
+  padding: 0;
+  background: var(--nv-pane);
+}
+
+/* 内容面板：去掉浮起的圆角 / 边框 / 投影，融入整体 */
+.noval-view .cl-main .cl-scroll:not(.cl-scroll-canvas) {
+  background: var(--nv-pane);
+  border: 0;
+  box-shadow: none;
+}
+
+/* 主题配色里有两条更高优先级的 .cl-nav 背景规则（浅色 #eeede9、深色
+   --nv-dark-canvas），这里用同等特异性覆盖，让左导航真正并入整体表面。 */
+body.theme-light .noval-view .cl-nav {
+  background: var(--nv-pane);
+}
+
+.theme-dark .noval-view .cl-nav {
+  background: var(--nv-pane);
+}
+
+/* 深色下 .cl-main 自身有一条更高优先级的 background: var(--nv-canvas)，
+   不带这条覆盖会比左导航暗一档，重新出现色差。 */
+.theme-dark .noval-view .cl-main,
+.theme-dark .noval-view .cl-app.is-nav-collapsed .cl-main {
+  background: var(--nv-pane);
+}
