@@ -2023,7 +2023,7 @@ var NodeIndex = class {
           this.entries.set(id, entry);
           pending.push(this.loadMeta(entry));
         } catch (error) {
-          console.error("[Noval] node parse failed", error);
+          console.error("[Noval-S] node parse failed", error);
         }
       }
       for (const key of Array.from(this.entries.keys())) {
@@ -2144,7 +2144,7 @@ var SyncEngine = class {
       void view.setViewData(json, true);
       restoreViewport(view.canvas, viewport);
     } catch (error) {
-      console.error("[Noval] refresh failed", error);
+      console.error("[Noval-S] refresh failed", error);
     }
   }
 };
@@ -2722,7 +2722,7 @@ ${cardLines2.join("\n")}
       return null;
     return { file: monthPath, blockId };
   } catch (error) {
-    console.error("[Noval] append card failed", error);
+    console.error("[Noval-S] append card failed", error);
     return null;
   }
 }
@@ -2751,7 +2751,7 @@ async function createNoteFromText(app, folder, content, title = "\u672A\u547D\u5
     } while (await app.vault.adapter.exists(path));
     return await app.vault.create(path, content);
   } catch (error) {
-    console.error("[Noval] create note failed", error);
+    console.error("[Noval-S] create note failed", error);
     return null;
   }
 }
@@ -3908,7 +3908,7 @@ var ShortcutHelpModal = class extends import_obsidian14.Modal {
     host.addClass("noval-help-content");
     host.createEl("p", {
       cls: "noval-help-scope",
-      text: "\u4EC5\u9002\u7528\u4E8E Noval \u767D\u677F\u5185\u7684\u64CD\u4F5C\u3002"
+      text: "\u4EC5\u9002\u7528\u4E8E Noval-S \u767D\u677F\u5185\u7684\u64CD\u4F5C\u3002"
     });
     const scroll = host.createDiv({ cls: "noval-help-scroll" });
     for (const group of BOARD_SHORTCUTS) {
@@ -3925,7 +3925,7 @@ var ShortcutHelpModal = class extends import_obsidian14.Modal {
     }
     host.createDiv({
       cls: "noval-help-foot",
-      text: "\u547D\u4EE4\u7C7B\u64CD\u4F5C\uFF08\u5982\u767D\u677F\u4F53\u68C0\u3001AI \u9762\u677F\uFF09\u7684\u5FEB\u6377\u952E\uFF0C\u53EF\u5728 \u8BBE\u7F6E \u2192 \u5FEB\u6377\u952E \u2192 Noval \u4E2D\u4FEE\u6539\u3002"
+      text: "\u547D\u4EE4\u7C7B\u64CD\u4F5C\uFF08\u5982\u767D\u677F\u4F53\u68C0\u3001AI \u9762\u677F\uFF09\u7684\u5FEB\u6377\u952E\uFF0C\u53EF\u5728 \u8BBE\u7F6E \u2192 \u5FEB\u6377\u952E \u2192 Noval-S \u4E2D\u4FEE\u6539\u3002"
     });
   }
   onClose() {
@@ -4336,7 +4336,7 @@ var MarkdownExportModal = class extends import_obsidian15.Modal {
       new import_obsidian15.Notice(`\u5DF2\u4FDD\u5B58\u4E3A\u7B14\u8BB0\uFF1A${path}`);
       this.close();
     } catch (error) {
-      console.error("[Noval] export note failed", error);
+      console.error("[Noval-S] export note failed", error);
       new import_obsidian15.Notice("\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u767D\u677F\u6240\u5728\u76EE\u5F55\u7684\u5199\u5165\u6743\u9650");
     }
   }
@@ -5171,7 +5171,7 @@ var _BoardView = class _BoardView2 extends import_obsidian16.TextFileView {
       try {
         await Promise.all(this.nodes.map((node2) => this.renderNode(node2)));
       } catch (error) {
-        console.error("[Noval] node render failed", error);
+        console.error("[Noval-S] node render failed", error);
       }
       this.renderEdges();
     } finally {
@@ -5239,7 +5239,7 @@ var _BoardView = class _BoardView2 extends import_obsidian16.TextFileView {
       const leaf = this.app.workspace.getLeaf(mode === "window" ? "window" : "tab");
       await leaf.openFile(file, { state: { mode: "preview" } });
     } catch (error) {
-      console.error("[Noval] open card view failed", error);
+      console.error("[Noval-S] open card view failed", error);
       new import_obsidian16.Notice("\u6253\u5F00\u5361\u7247\u5931\u8D25");
     }
   }
@@ -6030,7 +6030,7 @@ ${text}
     try {
       await Promise.all(copies.map((node2) => this.renderNode(node2)));
     } catch (error) {
-      console.error("[Noval] paste render failed", error);
+      console.error("[Noval-S] paste render failed", error);
     }
     this.renderEdges();
     this.selection.clear();
@@ -6112,7 +6112,7 @@ ${text}
     try {
       await Promise.all(rebuilds);
     } catch (error) {
-      console.error("[Noval] node rebuild failed", error);
+      console.error("[Noval-S] node rebuild failed", error);
     }
     this.renderEdges();
     this.updateHint();
@@ -9491,7 +9491,7 @@ ${head.content}` }, ...recent.slice(1)] : [{ role: "user", content: block }, ...
       await this.app.vault.createBinary(path, buffer);
       return path;
     } catch (error) {
-      console.error("[Noval] import file failed", error);
+      console.error("[Noval-S] import file failed", error);
       return null;
     }
   }
@@ -10012,7 +10012,7 @@ var ContextMenuInjector = class {
         try {
           this.inject(menu, node2);
         } catch (error) {
-          console.error("[Noval] menu injection failed", error);
+          console.error("[Noval-S] menu injection failed", error);
         }
       })
     );
@@ -10369,8 +10369,8 @@ var NovalBoardSettingTab = class extends import_obsidian20.PluginSettingTab {
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian20.Setting(containerEl).setName("\u5361\u7247\u7B14\u8BB0\u76EE\u5F55").setDesc("\u4ECE\u767D\u677F\u8F6C\u6210\u5361\u7247\u65F6\u5199\u5230\u8FD9\u91CC\u3002\u7559\u7A7A\u5219\u81EA\u52A8\u8BFB Noval \u7684\u8BBE\u7F6E\uFF0C\u8BFB\u4E0D\u5230\u7528 00-Inbox/\u901F\u8BB0\u3002").addText(
-      (text) => text.setPlaceholder("\u7559\u7A7A = \u8DDF\u968F Noval").setValue(this.plugin.settings.cardFolder).onChange(async (value) => {
+    new import_obsidian20.Setting(containerEl).setName("\u5361\u7247\u7B14\u8BB0\u76EE\u5F55").setDesc("\u4ECE\u767D\u677F\u8F6C\u6210\u5361\u7247\u65F6\u5199\u5230\u8FD9\u91CC\u3002\u7559\u7A7A\u5219\u81EA\u52A8\u8BFB Noval-S \u7684\u8BBE\u7F6E\uFF0C\u8BFB\u4E0D\u5230\u7528 00-Inbox/\u901F\u8BB0\u3002").addText(
+      (text) => text.setPlaceholder("\u7559\u7A7A = \u8DDF\u968F Noval-S").setValue(this.plugin.settings.cardFolder).onChange(async (value) => {
         this.plugin.settings.cardFolder = value.trim();
         await this.plugin.saveSettings();
       })
@@ -10701,7 +10701,7 @@ var NovalBoardPlugin = class extends import_obsidian21.Plugin {
     this.registerView(VIEW_TYPE_NOVAL_BOARD, (leaf) => new BoardView(leaf, this));
     this.registerExtensions(["noval"], VIEW_TYPE_NOVAL_BOARD);
     this.installNoval();
-    const ribbon = this.addRibbonIcon("dot", "Noval", () => {
+    const ribbon = this.addRibbonIcon("dot", "Noval-S", () => {
       void this.openBoardGallery();
     });
     paintRibbonIcon(ribbon);
@@ -10914,7 +10914,7 @@ var NovalBoardPlugin = class extends import_obsidian21.Plugin {
         this.painting = false;
       }
     } catch (error) {
-      console.error("[Noval] refresh failed", error);
+      console.error("[Noval-S] refresh failed", error);
     }
   }
   ensureObserver(view) {
@@ -10964,7 +10964,7 @@ var NovalBoardPlugin = class extends import_obsidian21.Plugin {
     const view = this.getCanvasView();
     const canvas = view == null ? void 0 : view.canvas;
     const nodes = (canvas == null ? void 0 : canvas.nodes) ? collectNodes(canvas.nodes) : [];
-    console.warn("[Noval] self-check", {
+    console.warn("[Noval-S] self-check", {
       version: this.manifest.version,
       hasCanvasView: !!view,
       hasCanvas: !!canvas,
@@ -10975,7 +10975,7 @@ var NovalBoardPlugin = class extends import_obsidian21.Plugin {
     const first = nodes[0];
     if (first) {
       const data = typeof first.getData === "function" ? (_a = first.getData()) != null ? _a : {} : first;
-      console.warn("[Noval] first node", {
+      console.warn("[Noval-S] first node", {
         keys: Object.keys(data),
         type: data.type,
         text: data.text,
@@ -10984,7 +10984,7 @@ var NovalBoardPlugin = class extends import_obsidian21.Plugin {
       });
     }
     new import_obsidian21.Notice(
-      `Noval \u81EA\u68C0 \xB7 \u753B\u5E03:${view ? "\u6709" : "\u65E0"} \xB7 \u8282\u70B9:${nodes.length} \xB7 \u8BC6\u522B:${this.index.size}`,
+      `Noval-S \u81EA\u68C0 \xB7 \u753B\u5E03:${view ? "\u6709" : "\u65E0"} \xB7 \u8282\u70B9:${nodes.length} \xB7 \u8BC6\u522B:${this.index.size}`,
       1e4
     );
   }

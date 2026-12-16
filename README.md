@@ -1,9 +1,9 @@
-# Noval
+# Noval-S
 
-> 一个插件，三样东西：**工作台模块视图**、**速记卡片**、**画布集**。启用这一个就够了。
+> 一个插件，四样东西：**工作台模块视图**、**数据库入口**、**速记卡片**、**画布集**。启用这一个就够了。
 
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.13.0%2B-7c6df2)](https://obsidian.md)
-[![Version](https://img.shields.io/badge/version-0.9.11-blue)](https://github.com/R529/Noval/releases)
+[![Version](https://img.shields.io/badge/version-0.9.12-blue)](https://github.com/duangduang55/Noval-S/releases)
 [![Desktop only](https://img.shields.io/badge/platform-desktop-lightgrey)](#)
 
 ## 界面预览
@@ -38,8 +38,12 @@
 - **模块页**：模块文件夹里直接存放的笔记 + 素材附件，网格缩略图展示（图片真图、视频首帧、笔记正文片段）。
 - **模块管理**：新建 / 编辑 / 重命名 / 删除模块，自定义名称、图标、颜色。模块右键菜单与 Obsidian 文件树的文件夹菜单一致：新建文件、新建模块、创建副本、重命名、编辑模块、删除模块。**删除模块与在 Obsidian 里删除文件夹一致**：整个文件夹（含子模块、笔记与附件）按仓库「文件与链接 → 删除文件」的设置处理，操作前有确认弹窗。
 - **智能建议**：收集箱里的笔记可按标签 / 文件夹名 / 文件名一键猜测模块，批量归入；归入弹窗按文件树层级展开，点任意一级模块即可。
+- **跟随侧栏排序**：模块与子模块的排列顺序可跟随 [Sidebar Sorter](https://obsidian.md/plugins?id=sidebar-sorter) 插件在文件树里拖好的顺序；没装该插件时保持原来的字母序。改完顺序会自动同步，不用切页或重启。
 
-### 2. 速记卡片
+### 2. 数据库入口
+在左侧导航的 workspace 区域多出一个**数据库**专属入口。点开后自动扫描库里所有 `.base` 文件，并按它们所在的文件夹分组展示——库里的 Base 有多少、放在哪，一目了然。新建、删除或重命名 `.base` 文件时列表会实时更新。
+
+### 3. 速记卡片
 不建文件、不起标题，想到就记。
 
 - `Ctrl/Cmd + J` 弹出速记窗，`Ctrl/Cmd + Enter` 存一张，`Esc` 取消。
@@ -51,7 +55,7 @@
 - **转为独立笔记**：卡片「···」→「转为独立笔记」，把这条闪念展开成一篇正式笔记放进收件箱。标题取卡片首行前 15 个字（重名自动加序号），YAML 里留一条回链指回这张卡片；原卡片保留，后续两边各改各的。
 - 列表 / 卡片双视图，详情内直接编辑正文与追加内容；搜索防抖、分批加载，卡片多了也不卡。
 
-### 3. 画布集
+### 4. 画布集
 把 Obsidian Canvas 升级成可思考的工作台。
 
 - 画布卡片节点支持行内编辑、分组、带标签的语义连线（支持 / 反驳 / 导致 …）。
@@ -61,9 +65,19 @@
 
 ## 安装
 
-设置 → 第三方插件 → 浏览 → 搜索 **Noval** → 安装并启用。
+设置 → 第三方插件 → 浏览 → 搜索 **Noval-S** → 安装并启用。
 
-需要从源码手动安装的话，到 [Releases](https://github.com/R529/Noval/releases) 下载最新版的 `main.js`、`manifest.json`、`styles.css`，放进库目录下的 `.obsidian/plugins/noval/`，再到设置里刷新并启用。
+需要从源码手动安装的话，到 [Releases](https://github.com/duangduang55/Noval-S/releases) 下载最新版的 `main.js`、`manifest.json`、`styles.css`，放进库目录下的 `.obsidian/plugins/noval-s/`，再到设置里刷新并启用。
+
+## 更新日志
+
+### 0.9.12
+- 新增 workspace 下的数据库入口：扫描全库 `.base` 文件，按所在文件夹分组。
+- 模块与子模块顺序支持跟随 Sidebar Sorter 的自定义排序，并实时同步。
+- 插件作者更新为 duangduang55。
+
+### 0.9.11
+- 子模块笔记数量徽标与层级配色。
 
 ## 说明
 
@@ -73,4 +87,4 @@
 
 ## License
 
-MIT © Lak
+MIT © duangduang55

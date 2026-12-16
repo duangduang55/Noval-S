@@ -6,7 +6,7 @@ const root = path.join(__dirname, "..");
 const dist = path.join(root, "dist");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
-// 1) 把宿主 + 内置的 Noval（速记卡片 + 画布集）打成单文件 main.js
+// 1) 把宿主 + 内置的 Noval-S（速记卡片 + 画布集）打成单文件 main.js
 const esbuild = process.env.ESBUILD || "npx esbuild";
 const args = [
   "src/main.js",
@@ -33,12 +33,12 @@ fs.writeFileSync(path.join(dist, "styles.css"), parts.join("\n\n"), "utf8");
 
 // 3) 插件清单
 const manifest = {
-  id: "noval",
-  name: "Noval",
-  version: "0.9.11",
+  id: "noval-s",
+  name: "Noval-S",
+  version: "0.9.12",
   minAppVersion: "1.13.0",
   description: "本地工作台：模块视图、速记卡片与画布集合并为一个插件.",
-  author: "Lak",
+  author: "duangduang55",
   isDesktopOnly: true
 };
 fs.writeFileSync(path.join(dist, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");

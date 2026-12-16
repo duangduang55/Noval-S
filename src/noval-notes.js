@@ -270,7 +270,7 @@ var NovalNotesPanel2 = class {
       return this._loadPromise;
     }
     if (!this.noval || typeof this.noval.readAllCards !== "function") {
-      if (this.subEl) this.subEl.setText("Noval \u6CA1\u6709\u52A0\u8F7D\u6210\u529F\uFF0C\u8BF7\u67E5\u770B\u63A7\u5236\u53F0\u65E5\u5FD7\u3002");
+      if (this.subEl) this.subEl.setText("Noval-S \u6CA1\u6709\u52A0\u8F7D\u6210\u529F\uFF0C\u8BF7\u67E5\u770B\u63A7\u5236\u53F0\u65E5\u5FD7\u3002");
       return;
     }
     this._loading = true;
@@ -487,7 +487,7 @@ var NovalNotesPanel2 = class {
       return String(card.bodyLower || "").includes(raw) || lowerTags.some((t) => t.includes(raw)) || String(card.date || "").includes(raw);
     });
   }
-  /** 生效条件数：搜索词也算一条，和 Noval 一致 */
+  /** 生效条件数：搜索词也算一条，和 Noval-S 一致 */
   activeFilterCount() {
     return (String(this.query || "").trim() ? 1 : 0) + (this.refFilter ? 1 : 0) + this.tags.length + (this.untagged ? 1 : 0);
   }
@@ -551,7 +551,7 @@ var NovalNotesPanel2 = class {
     this.tags = cur;
     this.afterFilterChange();
   }
-  /** 正文里点标签：只用这一个标签筛选，换掉原来的多选条件（与 Noval 侧栏一致） */
+  /** 正文里点标签：只用这一个标签筛选，换掉原来的多选条件（与 Noval-S 侧栏一致） */
   setFilterTags(list) {
     this.tags = (list || []).filter(Boolean);
     if (this.tags.length) this.untagged = false;
@@ -1378,7 +1378,7 @@ var NovalNotesPanel2 = class {
     });
     if (keepScroll) scroll.scrollTop = keepScroll;
   }
-  /** 引用小红点：数字与提示文案都与 Noval 的 paintRefDot 一致 */
+  /** 引用小红点：数字与提示文案都与 Noval-S 的 paintRefDot 一致 */
   paintRefDot(el, card) {
     if (!el) return;
     const info = this.noval.refSummary ? this.noval.refSummary(card) : null;
@@ -1455,7 +1455,7 @@ var NovalNotesPanel2 = class {
     this.treeEl = null;
     this.renderFilterBtnState();
   }
-  /* ---------------- 筛选浮层（与 Noval 同一套 DOM / 逻辑） ---------------- */
+  /* ---------------- 筛选浮层（与 Noval-S 同一套 DOM / 逻辑） ---------------- */
   openFilterPanel() {
     if (this.pop && this.popOwner === this.filterBtn) {
       this.closePop();
@@ -1648,7 +1648,7 @@ var NovalNotesPanel2 = class {
     ];
     return this.showMenu(items, this.moreBtn);
   }
-  /* ---------------- 「更多」菜单（复刻 Noval 的 showMenu） ---------------- */
+  /* ---------------- 「更多」菜单（复刻 Noval-S 的 showMenu） ---------------- */
   showMenu(items, anchor) {
     if (this.menuEl && this.menuAnchor === anchor) {
       this.closeMenu();
@@ -1709,7 +1709,7 @@ var NovalNotesPanel2 = class {
       this.menuAnchor = null;
     }
   }
-  /* ---------------- 多选（与 Noval 同一套交互） ---------------- */
+  /* ---------------- 多选（与 Noval-S 同一套交互） ---------------- */
   cardKey(card) {
     return (card.file ? card.file.path : "") + "|" + card.date + "|" + card.time + "|" + (card.id || String(card.body || "").slice(0, 24));
   }
@@ -1786,7 +1786,7 @@ var NovalNotesPanel2 = class {
       ""
     ).open();
   }
-  /* ---------------- 回看（复刻 Noval 的覆盖视图） ---------------- */
+  /* ---------------- 回看（复刻 Noval-S 的覆盖视图） ---------------- */
   openReview() {
     if (!this.reviewEl) return;
     this.pickReview();
@@ -1969,7 +1969,7 @@ var NovalNotesPanel2 = class {
     });
     return this.showMenu(items, anchor);
   }
-  /** 复制块链接：跟随「嵌入」开关，与 Noval 一致 */
+  /** 复制块链接：跟随「嵌入」开关，与 Noval-S 一致 */
   async copyRef(card) {
     const hadId = !!card.id && card.idOnLastLine;
     const id = await this.noval.ensureId(card);
@@ -2099,7 +2099,7 @@ var NovalNotesPanel2 = class {
     const text = this.input ? this.input.value.trim() : "";
     if (!text) return;
     if (!this.noval || typeof this.noval.appendCard !== "function") {
-      new Notice2("Noval \u6CA1\u6709\u52A0\u8F7D\u6210\u529F\uFF0C\u6682\u65F6\u4E0D\u80FD\u8BB0\u5F55");
+      new Notice2("Noval-S \u6CA1\u6709\u52A0\u8F7D\u6210\u529F\uFF0C\u6682\u65F6\u4E0D\u80FD\u8BB0\u5F55");
       return;
     }
     this.saveBtn.disabled = true;

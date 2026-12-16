@@ -1619,7 +1619,7 @@ var CardsView = class extends ItemView2 {
     return VIEW_TYPE_QM;
   }
   getDisplayText() {
-    return "Noval";
+    return "Noval-S";
   }
   getIcon() {
     return ICON_ID;
@@ -3648,7 +3648,7 @@ var QuickMemoSettingTab = class extends PluginSettingTab2 {
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h3", { text: "Noval \u8BBE\u7F6E" });
+    containerEl.createEl("h3", { text: "Noval-S \u8BBE\u7F6E" });
     new Setting2(containerEl).setName("\u5361\u7247\u6587\u4EF6\u5939").setDesc(
       "\u5361\u7247\u6309\u6708\u5B58\u6210 YYYY-MM.md\u3002\u6587\u4EF6\u5939\u4E0D\u5B58\u5728\u4F1A\u81EA\u52A8\u521B\u5EFA\uFF1B\u5207\u6362\u65F6\u4F1A\u5148\u68C0\u67E5\u76EE\u6807\u6587\u4EF6\u5939\u91CC\u5DF2\u6709\u7684\u5E74\u6708\u6587\u4EF6\uFF0C\u53D1\u73B0\u4E0D\u50CF\u5361\u7247\u6587\u4EF6\uFF08\u6BD4\u5982\u65E5\u8BB0\u3001\u526A\u85CF\uFF09\u5C31\u62D2\u7EDD\u5207\u6362\uFF0C\u907F\u514D\u8BEF\u6539\u522B\u7684\u7B14\u8BB0\u3002"
     ).addText((t) => {
@@ -3973,7 +3973,7 @@ var QuickMemoPlugin = class extends Plugin2 {
     }
     this.registerView(VIEW_TYPE_QM, (leaf) => new CardsView(leaf, this));
     addIcon2(ICON_ID, ICON_MARK);
-    this.addRibbonIcon(ICON_ID, "Noval", async () => {
+    this.addRibbonIcon(ICON_ID, "Noval-S", async () => {
       await this.activateView();
     });
     this.addCommand({
@@ -4469,7 +4469,7 @@ var QuickMemoPlugin = class extends Plugin2 {
     } catch (e) {
     }
     new Notice2(
-      "Noval\uFF1A\u6709 " + total + " \u6761\u65F6\u95F4\u6761\u76EE\u6CA1\u6709\u5757 ID\uFF08^xxxx\uFF09\uFF0C\u4E0D\u4F1A\u663E\u793A\u6210\u5361\u7247\u3002\u5982\u679C\u662F\u4EE5\u524D\u7684\u5361\u7247\uFF0C\u5728\u884C\u5C3E\u8865\u4E00\u4E2A ^id \u5C31\u80FD\u7EB3\u5165\uFF1B\u4E5F\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u5173\u6389\u300C\u4E25\u683C\u8BC6\u522B\u5361\u7247\u300D\u3002",
+      "Noval-S\uFF1A\u6709 " + total + " \u6761\u65F6\u95F4\u6761\u76EE\u6CA1\u6709\u5757 ID\uFF08^xxxx\uFF09\uFF0C\u4E0D\u4F1A\u663E\u793A\u6210\u5361\u7247\u3002\u5982\u679C\u662F\u4EE5\u524D\u7684\u5361\u7247\uFF0C\u5728\u884C\u5C3E\u8865\u4E00\u4E2A ^id \u5C31\u80FD\u7EB3\u5165\uFF1B\u4E5F\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u5173\u6389\u300C\u4E25\u683C\u8BC6\u522B\u5361\u7247\u300D\u3002",
       15e3
     );
   }
@@ -5512,7 +5512,7 @@ var QuickMemoPlugin = class extends Plugin2 {
   async locateCardInNotes(filePath, id) {
     const view = await this.ensureNovalView();
     if (!view) {
-      new Notice2("\u6CA1\u80FD\u6253\u5F00 Noval\uFF0C\u8BF7\u5148\u6253\u5F00\u4E00\u6B21\u63D2\u4EF6\u4E3B\u89C6\u56FE");
+      new Notice2("\u6CA1\u80FD\u6253\u5F00 Noval-S\uFF0C\u8BF7\u5148\u6253\u5F00\u4E00\u6B21\u63D2\u4EF6\u4E3B\u89C6\u56FE");
       return false;
     }
     try {

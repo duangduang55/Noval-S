@@ -93,7 +93,7 @@ if (latest !== version) fail("versions.json 最新键是 " + latest + "，与 ma
 if (vKeys.length < 3) warn("versions.json 只剩 " + vKeys.length + " 条映射，历史版本可能被覆盖过");
 
 /* 4. manifest 合规：市场上架要求 */
-if (manifest.id !== "noval") fail("manifest.id 必须是 noval，当前 " + manifest.id);
+if (manifest.id !== "noval-s") fail("manifest.id 必须是 noval-s，当前 " + manifest.id);
 if (!manifest.minAppVersion) fail("manifest 缺少 minAppVersion");
 if (versions[version] && versions[version] !== manifest.minAppVersion) {
   fail("versions.json 里 " + version + " 的 minAppVersion 与 manifest 不一致");
@@ -166,7 +166,7 @@ if (installDir) {
 }
 
 /* 输出 */
-console.log("Noval 发布体检 · 版本 " + version);
+console.log("Noval-S 发布体检 · 版本 " + version);
 for (const n of notes) console.log("  INFO " + n);
 for (const w of warnings) console.log("  WARN " + w);
 for (const p of problems) console.log("  FAIL " + p);

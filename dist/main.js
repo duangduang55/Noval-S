@@ -1631,7 +1631,7 @@ var require_noval_notes_core = __commonJS({
         return VIEW_TYPE_QM;
       }
       getDisplayText() {
-        return "Noval";
+        return "Noval-S";
       }
       getIcon() {
         return ICON_ID;
@@ -3656,7 +3656,7 @@ var require_noval_notes_core = __commonJS({
       display() {
         const { containerEl } = this;
         containerEl.empty();
-        containerEl.createEl("h3", { text: "Noval \u8BBE\u7F6E" });
+        containerEl.createEl("h3", { text: "Noval-S \u8BBE\u7F6E" });
         new Setting2(containerEl).setName("\u5361\u7247\u6587\u4EF6\u5939").setDesc(
           "\u5361\u7247\u6309\u6708\u5B58\u6210 YYYY-MM.md\u3002\u6587\u4EF6\u5939\u4E0D\u5B58\u5728\u4F1A\u81EA\u52A8\u521B\u5EFA\uFF1B\u5207\u6362\u65F6\u4F1A\u5148\u68C0\u67E5\u76EE\u6807\u6587\u4EF6\u5939\u91CC\u5DF2\u6709\u7684\u5E74\u6708\u6587\u4EF6\uFF0C\u53D1\u73B0\u4E0D\u50CF\u5361\u7247\u6587\u4EF6\uFF08\u6BD4\u5982\u65E5\u8BB0\u3001\u526A\u85CF\uFF09\u5C31\u62D2\u7EDD\u5207\u6362\uFF0C\u907F\u514D\u8BEF\u6539\u522B\u7684\u7B14\u8BB0\u3002"
         ).addText((t) => {
@@ -3991,7 +3991,7 @@ var require_noval_notes_core = __commonJS({
         }
         this.registerView(VIEW_TYPE_QM, (leaf) => new CardsView(leaf, this));
         addIcon2(ICON_ID, ICON_MARK);
-        this.addRibbonIcon(ICON_ID, "Noval", async () => {
+        this.addRibbonIcon(ICON_ID, "Noval-S", async () => {
           await this.activateView();
         });
         this.addCommand({
@@ -4486,7 +4486,7 @@ var require_noval_notes_core = __commonJS({
         } catch (e) {
         }
         new Notice2(
-          "Noval\uFF1A\u6709 " + total + " \u6761\u65F6\u95F4\u6761\u76EE\u6CA1\u6709\u5757 ID\uFF08^xxxx\uFF09\uFF0C\u4E0D\u4F1A\u663E\u793A\u6210\u5361\u7247\u3002\u5982\u679C\u662F\u4EE5\u524D\u7684\u5361\u7247\uFF0C\u5728\u884C\u5C3E\u8865\u4E00\u4E2A ^id \u5C31\u80FD\u7EB3\u5165\uFF1B\u4E5F\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u5173\u6389\u300C\u4E25\u683C\u8BC6\u522B\u5361\u7247\u300D\u3002",
+          "Noval-S\uFF1A\u6709 " + total + " \u6761\u65F6\u95F4\u6761\u76EE\u6CA1\u6709\u5757 ID\uFF08^xxxx\uFF09\uFF0C\u4E0D\u4F1A\u663E\u793A\u6210\u5361\u7247\u3002\u5982\u679C\u662F\u4EE5\u524D\u7684\u5361\u7247\uFF0C\u5728\u884C\u5C3E\u8865\u4E00\u4E2A ^id \u5C31\u80FD\u7EB3\u5165\uFF1B\u4E5F\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u5173\u6389\u300C\u4E25\u683C\u8BC6\u522B\u5361\u7247\u300D\u3002",
           15e3
         );
       }
@@ -5506,7 +5506,7 @@ var require_noval_notes_core = __commonJS({
       async locateCardInNotes(filePath, id) {
         const view = await this.ensureNovalView();
         if (!view) {
-          new Notice2("\u6CA1\u80FD\u6253\u5F00 Noval\uFF0C\u8BF7\u5148\u6253\u5F00\u4E00\u6B21\u63D2\u4EF6\u4E3B\u89C6\u56FE");
+          new Notice2("\u6CA1\u80FD\u6253\u5F00 Noval-S\uFF0C\u8BF7\u5148\u6253\u5F00\u4E00\u6B21\u63D2\u4EF6\u4E3B\u89C6\u56FE");
           return false;
         }
         try {
@@ -7904,7 +7904,7 @@ var require_noval_board_core = __commonJS({
               this.entries.set(id, entry);
               pending.push(this.loadMeta(entry));
             } catch (error) {
-              console.error("[Noval] node parse failed", error);
+              console.error("[Noval-S] node parse failed", error);
             }
           }
           for (const key of Array.from(this.entries.keys())) {
@@ -8025,7 +8025,7 @@ var require_noval_board_core = __commonJS({
           void view.setViewData(json, true);
           restoreViewport(view.canvas, viewport);
         } catch (error) {
-          console.error("[Noval] refresh failed", error);
+          console.error("[Noval-S] refresh failed", error);
         }
       }
     };
@@ -8604,7 +8604,7 @@ ${cardLines2.join("\n")}
           return null;
         return { file: monthPath, blockId };
       } catch (error) {
-        console.error("[Noval] append card failed", error);
+        console.error("[Noval-S] append card failed", error);
         return null;
       }
     }
@@ -8633,7 +8633,7 @@ ${cardLines2.join("\n")}
         } while (await app.vault.adapter.exists(path));
         return await app.vault.create(path, content);
       } catch (error) {
-        console.error("[Noval] create note failed", error);
+        console.error("[Noval-S] create note failed", error);
         return null;
       }
     }
@@ -9790,7 +9790,7 @@ ${edgeLines.join("\n")}`);
         host.addClass("noval-help-content");
         host.createEl("p", {
           cls: "noval-help-scope",
-          text: "\u4EC5\u9002\u7528\u4E8E Noval \u767D\u677F\u5185\u7684\u64CD\u4F5C\u3002"
+          text: "\u4EC5\u9002\u7528\u4E8E Noval-S \u767D\u677F\u5185\u7684\u64CD\u4F5C\u3002"
         });
         const scroll = host.createDiv({ cls: "noval-help-scroll" });
         for (const group of BOARD_SHORTCUTS) {
@@ -9807,7 +9807,7 @@ ${edgeLines.join("\n")}`);
         }
         host.createDiv({
           cls: "noval-help-foot",
-          text: "\u547D\u4EE4\u7C7B\u64CD\u4F5C\uFF08\u5982\u767D\u677F\u4F53\u68C0\u3001AI \u9762\u677F\uFF09\u7684\u5FEB\u6377\u952E\uFF0C\u53EF\u5728 \u8BBE\u7F6E \u2192 \u5FEB\u6377\u952E \u2192 Noval \u4E2D\u4FEE\u6539\u3002"
+          text: "\u547D\u4EE4\u7C7B\u64CD\u4F5C\uFF08\u5982\u767D\u677F\u4F53\u68C0\u3001AI \u9762\u677F\uFF09\u7684\u5FEB\u6377\u952E\uFF0C\u53EF\u5728 \u8BBE\u7F6E \u2192 \u5FEB\u6377\u952E \u2192 Noval-S \u4E2D\u4FEE\u6539\u3002"
         });
       }
       onClose() {
@@ -10218,7 +10218,7 @@ ${edgeLines.join("\n")}`);
           new import_obsidian15.Notice(`\u5DF2\u4FDD\u5B58\u4E3A\u7B14\u8BB0\uFF1A${path}`);
           this.close();
         } catch (error) {
-          console.error("[Noval] export note failed", error);
+          console.error("[Noval-S] export note failed", error);
           new import_obsidian15.Notice("\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u767D\u677F\u6240\u5728\u76EE\u5F55\u7684\u5199\u5165\u6743\u9650");
         }
       }
@@ -11053,7 +11053,7 @@ ${edgeLines.join("\n")}`);
           try {
             await Promise.all(this.nodes.map((node2) => this.renderNode(node2)));
           } catch (error) {
-            console.error("[Noval] node render failed", error);
+            console.error("[Noval-S] node render failed", error);
           }
           this.renderEdges();
         } finally {
@@ -11121,7 +11121,7 @@ ${edgeLines.join("\n")}`);
           const leaf = this.app.workspace.getLeaf(mode === "window" ? "window" : "tab");
           await leaf.openFile(file, { state: { mode: "preview" } });
         } catch (error) {
-          console.error("[Noval] open card view failed", error);
+          console.error("[Noval-S] open card view failed", error);
           new import_obsidian16.Notice("\u6253\u5F00\u5361\u7247\u5931\u8D25");
         }
       }
@@ -11912,7 +11912,7 @@ ${text}
         try {
           await Promise.all(copies.map((node2) => this.renderNode(node2)));
         } catch (error) {
-          console.error("[Noval] paste render failed", error);
+          console.error("[Noval-S] paste render failed", error);
         }
         this.renderEdges();
         this.selection.clear();
@@ -11994,7 +11994,7 @@ ${text}
         try {
           await Promise.all(rebuilds);
         } catch (error) {
-          console.error("[Noval] node rebuild failed", error);
+          console.error("[Noval-S] node rebuild failed", error);
         }
         this.renderEdges();
         this.updateHint();
@@ -15373,7 +15373,7 @@ ${head.content}` }, ...recent.slice(1)] : [{ role: "user", content: block }, ...
           await this.app.vault.createBinary(path, buffer);
           return path;
         } catch (error) {
-          console.error("[Noval] import file failed", error);
+          console.error("[Noval-S] import file failed", error);
           return null;
         }
       }
@@ -15894,7 +15894,7 @@ ${head.content}` }, ...recent.slice(1)] : [{ role: "user", content: block }, ...
             try {
               this.inject(menu, node2);
             } catch (error) {
-              console.error("[Noval] menu injection failed", error);
+              console.error("[Noval-S] menu injection failed", error);
             }
           })
         );
@@ -16251,8 +16251,8 @@ ${head.content}` }, ...recent.slice(1)] : [{ role: "user", content: block }, ...
             await this.plugin.saveSettings();
           })
         );
-        new import_obsidian20.Setting(containerEl).setName("\u5361\u7247\u7B14\u8BB0\u76EE\u5F55").setDesc("\u4ECE\u767D\u677F\u8F6C\u6210\u5361\u7247\u65F6\u5199\u5230\u8FD9\u91CC\u3002\u7559\u7A7A\u5219\u81EA\u52A8\u8BFB Noval \u7684\u8BBE\u7F6E\uFF0C\u8BFB\u4E0D\u5230\u7528 00-Inbox/\u901F\u8BB0\u3002").addText(
-          (text) => text.setPlaceholder("\u7559\u7A7A = \u8DDF\u968F Noval").setValue(this.plugin.settings.cardFolder).onChange(async (value) => {
+        new import_obsidian20.Setting(containerEl).setName("\u5361\u7247\u7B14\u8BB0\u76EE\u5F55").setDesc("\u4ECE\u767D\u677F\u8F6C\u6210\u5361\u7247\u65F6\u5199\u5230\u8FD9\u91CC\u3002\u7559\u7A7A\u5219\u81EA\u52A8\u8BFB Noval-S \u7684\u8BBE\u7F6E\uFF0C\u8BFB\u4E0D\u5230\u7528 00-Inbox/\u901F\u8BB0\u3002").addText(
+          (text) => text.setPlaceholder("\u7559\u7A7A = \u8DDF\u968F Noval-S").setValue(this.plugin.settings.cardFolder).onChange(async (value) => {
             this.plugin.settings.cardFolder = value.trim();
             await this.plugin.saveSettings();
           })
@@ -16583,7 +16583,7 @@ ${head.content}` }, ...recent.slice(1)] : [{ role: "user", content: block }, ...
         this.registerView(VIEW_TYPE_NOVAL_BOARD, (leaf) => new BoardView(leaf, this));
         this.registerExtensions(["noval"], VIEW_TYPE_NOVAL_BOARD);
         this.installNoval();
-        const ribbon = this.addRibbonIcon("dot", "Noval", () => {
+        const ribbon = this.addRibbonIcon("dot", "Noval-S", () => {
           void this.openBoardGallery();
         });
         paintRibbonIcon(ribbon);
@@ -16796,7 +16796,7 @@ ${head.content}` }, ...recent.slice(1)] : [{ role: "user", content: block }, ...
             this.painting = false;
           }
         } catch (error) {
-          console.error("[Noval] refresh failed", error);
+          console.error("[Noval-S] refresh failed", error);
         }
       }
       ensureObserver(view) {
@@ -16846,7 +16846,7 @@ ${head.content}` }, ...recent.slice(1)] : [{ role: "user", content: block }, ...
         const view = this.getCanvasView();
         const canvas = view == null ? void 0 : view.canvas;
         const nodes = (canvas == null ? void 0 : canvas.nodes) ? collectNodes(canvas.nodes) : [];
-        console.warn("[Noval] self-check", {
+        console.warn("[Noval-S] self-check", {
           version: this.manifest.version,
           hasCanvasView: !!view,
           hasCanvas: !!canvas,
@@ -16857,7 +16857,7 @@ ${head.content}` }, ...recent.slice(1)] : [{ role: "user", content: block }, ...
         const first = nodes[0];
         if (first) {
           const data = typeof first.getData === "function" ? (_a = first.getData()) != null ? _a : {} : first;
-          console.warn("[Noval] first node", {
+          console.warn("[Noval-S] first node", {
             keys: Object.keys(data),
             type: data.type,
             text: data.text,
@@ -16866,7 +16866,7 @@ ${head.content}` }, ...recent.slice(1)] : [{ role: "user", content: block }, ...
           });
         }
         new import_obsidian21.Notice(
-          `Noval \u81EA\u68C0 \xB7 \u753B\u5E03:${view ? "\u6709" : "\u65E0"} \xB7 \u8282\u70B9:${nodes.length} \xB7 \u8BC6\u522B:${this.index.size}`,
+          `Noval-S \u81EA\u68C0 \xB7 \u753B\u5E03:${view ? "\u6709" : "\u65E0"} \xB7 \u8282\u70B9:${nodes.length} \xB7 \u8BC6\u522B:${this.index.size}`,
           1e4
         );
       }
@@ -20127,7 +20127,7 @@ var require_noval_notes = __commonJS({
           return this._loadPromise;
         }
         if (!this.noval || typeof this.noval.readAllCards !== "function") {
-          if (this.subEl) this.subEl.setText("Noval \u6CA1\u6709\u52A0\u8F7D\u6210\u529F\uFF0C\u8BF7\u67E5\u770B\u63A7\u5236\u53F0\u65E5\u5FD7\u3002");
+          if (this.subEl) this.subEl.setText("Noval-S \u6CA1\u6709\u52A0\u8F7D\u6210\u529F\uFF0C\u8BF7\u67E5\u770B\u63A7\u5236\u53F0\u65E5\u5FD7\u3002");
           return;
         }
         this._loading = true;
@@ -20335,7 +20335,7 @@ var require_noval_notes = __commonJS({
           return String(card.bodyLower || "").includes(raw) || lowerTags.some((t) => t.includes(raw)) || String(card.date || "").includes(raw);
         });
       }
-      /** 生效条件数：搜索词也算一条，和 Noval 一致 */
+      /** 生效条件数：搜索词也算一条，和 Noval-S 一致 */
       activeFilterCount() {
         return (String(this.query || "").trim() ? 1 : 0) + (this.refFilter ? 1 : 0) + this.tags.length + (this.untagged ? 1 : 0);
       }
@@ -20399,7 +20399,7 @@ var require_noval_notes = __commonJS({
         this.tags = cur;
         this.afterFilterChange();
       }
-      /** 正文里点标签：只用这一个标签筛选，换掉原来的多选条件（与 Noval 侧栏一致） */
+      /** 正文里点标签：只用这一个标签筛选，换掉原来的多选条件（与 Noval-S 侧栏一致） */
       setFilterTags(list) {
         this.tags = (list || []).filter(Boolean);
         if (this.tags.length) this.untagged = false;
@@ -21226,7 +21226,7 @@ var require_noval_notes = __commonJS({
         });
         if (keepScroll) scroll.scrollTop = keepScroll;
       }
-      /** 引用小红点：数字与提示文案都与 Noval 的 paintRefDot 一致 */
+      /** 引用小红点：数字与提示文案都与 Noval-S 的 paintRefDot 一致 */
       paintRefDot(el, card) {
         if (!el) return;
         const info = this.noval.refSummary ? this.noval.refSummary(card) : null;
@@ -21302,7 +21302,7 @@ var require_noval_notes = __commonJS({
         this.treeEl = null;
         this.renderFilterBtnState();
       }
-      /* ---------------- 筛选浮层（与 Noval 同一套 DOM / 逻辑） ---------------- */
+      /* ---------------- 筛选浮层（与 Noval-S 同一套 DOM / 逻辑） ---------------- */
       openFilterPanel() {
         if (this.pop && this.popOwner === this.filterBtn) {
           this.closePop();
@@ -21503,7 +21503,7 @@ var require_noval_notes = __commonJS({
         ];
         return this.showMenu(items, this.moreBtn);
       }
-      /* ---------------- 「更多」菜单（复刻 Noval 的 showMenu） ---------------- */
+      /* ---------------- 「更多」菜单（复刻 Noval-S 的 showMenu） ---------------- */
       showMenu(items, anchor) {
         if (this.menuEl && this.menuAnchor === anchor) {
           this.closeMenu();
@@ -21564,7 +21564,7 @@ var require_noval_notes = __commonJS({
           this.menuAnchor = null;
         }
       }
-      /* ---------------- 多选（与 Noval 同一套交互） ---------------- */
+      /* ---------------- 多选（与 Noval-S 同一套交互） ---------------- */
       cardKey(card) {
         return (card.file ? card.file.path : "") + "|" + card.date + "|" + card.time + "|" + (card.id || String(card.body || "").slice(0, 24));
       }
@@ -21641,7 +21641,7 @@ var require_noval_notes = __commonJS({
           ""
         ).open();
       }
-      /* ---------------- 回看（复刻 Noval 的覆盖视图） ---------------- */
+      /* ---------------- 回看（复刻 Noval-S 的覆盖视图） ---------------- */
       openReview() {
         if (!this.reviewEl) return;
         this.pickReview();
@@ -21824,7 +21824,7 @@ var require_noval_notes = __commonJS({
         });
         return this.showMenu(items, anchor);
       }
-      /** 复制块链接：跟随「嵌入」开关，与 Noval 一致 */
+      /** 复制块链接：跟随「嵌入」开关，与 Noval-S 一致 */
       async copyRef(card) {
         const hadId = !!card.id && card.idOnLastLine;
         const id = await this.noval.ensureId(card);
@@ -21954,7 +21954,7 @@ var require_noval_notes = __commonJS({
         const text = this.input ? this.input.value.trim() : "";
         if (!text) return;
         if (!this.noval || typeof this.noval.appendCard !== "function") {
-          new Notice2("Noval \u6CA1\u6709\u52A0\u8F7D\u6210\u529F\uFF0C\u6682\u65F6\u4E0D\u80FD\u8BB0\u5F55");
+          new Notice2("Noval-S \u6CA1\u6709\u52A0\u8F7D\u6210\u529F\uFF0C\u6682\u65F6\u4E0D\u80FD\u8BB0\u5F55");
           return;
         }
         this.saveBtn.disabled = true;
@@ -22183,11 +22183,11 @@ var BUNDLED_PLUGINS = [
     bundle: NovalBundle,
     manifest: {
       id: NOTES_ID,
-      name: "Noval",
+      name: "Noval-S",
       version: "2.0.5",
       minAppVersion: "1.4.0",
       description: "\u5728\u77E5\u8BC6\u5E93\u91CC\u901F\u8BB0\uFF1A\u4E0D\u5EFA\u6587\u4EF6\u3001\u4E0D\u8D77\u6807\u9898\uFF0C\u6309\u6708\u5B58\u8FDB\u672C\u5730 Markdown\u3002",
-      author: "Lak",
+      author: "duangduang55",
       isDesktopOnly: false
     }
   },
@@ -22197,11 +22197,11 @@ var BUNDLED_PLUGINS = [
     bundle: NovalBoardBundle,
     manifest: {
       id: BOARD_ID,
-      name: "Noval",
+      name: "Noval-S",
       version: "0.7.9",
       minAppVersion: "1.13.0",
       description: "Canvas \u601D\u8003\u5DE5\u4F5C\u53F0\uFF1A\u753B\u5E03\u96C6\u3001\u8BED\u4E49\u8FDE\u7EBF\u3001\u5927\u7EB2\u3001Markdown \u5BFC\u51FA\u4E0E AI\u3002",
-      author: "Lak",
+      author: "duangduang55",
       isDesktopOnly: true
     }
   }
@@ -22212,6 +22212,7 @@ var PLUGIN_ICON_ID = NovalBundle && NovalBundle.ICON_ID || "noval-mark";
 var PLUGIN_ICON_SVG = NovalBundle && NovalBundle.ICON_MARK || "";
 var CARD_FOLDER = "00-Inbox/\u901F\u8BB0";
 var BOARD_EXT = "noval";
+var BASE_EXT = "base";
 var LEGACY = {
   // 旧版 data.json 里的设置键，也是旧独立插件的目录名
   notesId: "collis",
@@ -22374,6 +22375,50 @@ var FILE_TREE_COLLATOR = new Intl.Collator(void 0, {
 });
 function compareVaultNodes(a, b) {
   return FILE_TREE_COLLATOR.compare(String(a && a.name || ""), String(b && b.name || ""));
+}
+function sidebarSorterOrders(app) {
+  const g = globalThis;
+  const sorter = app && app.plugins && app.plugins.plugins && app.plugins.plugins["sidebar-sorter"];
+  let orders = null;
+  try {
+    const api = sorter && (sorter.api || sorter.sorter);
+    if (api && typeof api.allOrders === "function") {
+      orders = api.allOrders();
+    } else if (sorter && typeof sorter.loadData === "function") {
+      const raw = sorter.loadData();
+      if (raw && !raw.then) orders = raw.orders;
+    }
+  } catch (e) {
+  }
+  const signature = orders ? JSON.stringify(orders) : "";
+  if (g.__novalSorterSig === signature && g.__novalSorterOrders) return g.__novalSorterOrders;
+  g.__novalSorterSig = signature;
+  g.__novalSorterOrders = orders && typeof orders === "object" ? orders : null;
+  return g.__novalSorterOrders;
+}
+function sidebarSorterOrder(app, folderPath) {
+  const dir = String(folderPath || "").replace(/^\/+|\/+$/g, "");
+  const key = dir || "/";
+  const orders = sidebarSorterOrders(app);
+  const stored = orders && orders[key];
+  return Array.isArray(stored) && stored.length ? stored.map((p) => String(p)) : null;
+}
+function sortChildrenBySidebarSorter(items, folderPath, app) {
+  const order = sidebarSorterOrder(app, folderPath);
+  if (!order) return items.slice().sort(compareVaultNodes);
+  const rank = /* @__PURE__ */ new Map();
+  order.forEach((path, i) => {
+    const norm = String(path).replace(/^\/+|\/+$/g, "").toLowerCase();
+    if (!rank.has(norm)) rank.set(norm, i);
+  });
+  return items.slice().sort((a, b) => {
+    const ap = String(a.path || a.name || "").replace(/^\/+|\/+$/g, "").toLowerCase();
+    const bp = String(b.path || b.name || "").replace(/^\/+|\/+$/g, "").toLowerCase();
+    const ai = rank.has(ap) ? rank.get(ap) : Number.MAX_SAFE_INTEGER;
+    const bi = rank.has(bp) ? rank.get(bp) : Number.MAX_SAFE_INTEGER;
+    if (ai !== bi) return ai - bi;
+    return compareVaultNodes(a, b);
+  });
 }
 function vaultNodeRank(app, dir, cache) {
   const store = cache || /* @__PURE__ */ new Map();
@@ -23968,7 +24013,7 @@ var NovalView = class extends ItemView {
     return VIEW_TYPE;
   }
   getDisplayText() {
-    return "Noval";
+    return "Noval-S";
   }
   getIcon() {
     return PLUGIN_ICON_ID;
@@ -24273,7 +24318,8 @@ var NovalView = class extends ItemView {
     if (!dir) return [];
     const node = this.app.vault.getAbstractFileByPath(dir);
     if (!node || !Array.isArray(node.children)) return [];
-    return node.children.filter((child) => Array.isArray(child.children)).filter((child) => !this.isModuleFolderIgnored(child.path)).sort(compareVaultNodes).map((child) => this.moduleForFolder(child.path)).filter(Boolean);
+    const children = node.children.filter((child) => Array.isArray(child.children)).filter((child) => !this.isModuleFolderIgnored(child.path));
+    return sortChildrenBySidebarSorter(children, dir, this.app).map((child) => this.moduleForFolder(child.path)).filter(Boolean);
   }
   moduleNoteFiles(mod) {
     return this.moduleFiles(mod).filter(
@@ -24297,11 +24343,25 @@ var NovalView = class extends ItemView {
   rootModules() {
     const mods = this.getModules();
     const dirs = mods.map((mod) => this.moduleTargetFolder(mod)).filter(Boolean);
-    return mods.filter((mod) => {
+    const roots = mods.filter((mod) => {
       const dir = this.moduleTargetFolder(mod);
       if (dir && this.isCanvasModuleFolder(dir)) return false;
       if (!dir) return true;
       return !dirs.some((other) => other && other !== dir && dir.startsWith(other + "/"));
+    });
+    const order = sidebarSorterOrder(this.app, "/");
+    if (!order) return roots;
+    const rank = /* @__PURE__ */ new Map();
+    order.forEach((path, i) => {
+      const norm = String(path).replace(/^\/+|\/+$/g, "").toLowerCase();
+      if (!rank.has(norm)) rank.set(norm, i);
+    });
+    return roots.slice().sort((a, b) => {
+      const ad = this.moduleTargetFolder(a).replace(/^\/+|\/+$/g, "").toLowerCase();
+      const bd = this.moduleTargetFolder(b).replace(/^\/+|\/+$/g, "").toLowerCase();
+      const ai = rank.has(ad) ? rank.get(ad) : Number.MAX_SAFE_INTEGER;
+      const bi = rank.has(bd) ? rank.get(bd) : Number.MAX_SAFE_INTEGER;
+      return ai - bi;
     });
   }
   // 从根模块到当前文件夹的链路，用于面包屑和导航展开
@@ -25142,12 +25202,12 @@ var NovalView = class extends ItemView {
       leaf.setViewState({ type: "qm-cards-view", active: true });
       this.app.workspace.revealLeaf(leaf);
     } else {
-      new Notice("\u6CA1\u6709\u627E\u5230 Noval \u89C6\u56FE");
+      new Notice("\u6CA1\u6709\u627E\u5230 Noval-S \u89C6\u56FE");
     }
   }
   quickCapture() {
     if (!this.runCommand(NOTES_ID + ":quick-capture")) {
-      new Notice("\u672A\u627E\u5230 Noval \u7684\u5FEB\u901F\u8BB0\u5F55\u547D\u4EE4");
+      new Notice("\u672A\u627E\u5230 Noval-S \u7684\u5FEB\u901F\u8BB0\u5F55\u547D\u4EE4");
     }
   }
   // 画布集现在就是「白板」页本身，所有入口都切到这一页，不再开新标签。
@@ -25159,7 +25219,7 @@ var NovalView = class extends ItemView {
       this.app.setting.open();
       this.app.setting.openTabById(this.plugin.manifest.id);
     } catch (e) {
-      new Notice("\u8BF7\u624B\u52A8\u6253\u5F00\u8BBE\u7F6E \u2192 Noval");
+      new Notice("\u8BF7\u624B\u52A8\u6253\u5F00\u8BBE\u7F6E \u2192 Noval-S");
     }
   }
   setNavCollapsed(on) {
@@ -25232,14 +25292,14 @@ var NovalView = class extends ItemView {
   }
   /** 画布引用索引更新了：只有模块页画了标记，别的页不用重绘 */
   onBoardRefsChanged() {
-    if (this.active === "home" || this.active === "inbox" || this.active === "canvas" || this.active === "notes") return;
+    if (this.active === "home" || this.active === "inbox" || this.active === "canvas" || this.active === "notes" || this.active === "database") return;
     this.refreshModulePage();
   }
   go(id) {
     if (this.active === "canvas" && id !== "canvas") this.destroyGallery();
     if (this.active === "notes" && id !== "notes") this.destroyNotes();
     const mod = this.moduleById(id);
-    const builtin = ["home", "inbox", "canvas", "notes"].includes(id);
+    const builtin = ["home", "inbox", "canvas", "notes", "database"].includes(id);
     if (!mod && !builtin) {
       this.active = "home";
     } else {
@@ -25258,6 +25318,28 @@ var NovalView = class extends ItemView {
   }
   getBoardFiles() {
     return this.app.vault.getFiles().filter((f) => f.extension === BOARD_EXT).sort((a, b) => b.stat.mtime - a.stat.mtime);
+  }
+  // 数据库模块：扫描整个库里的 .base 文件，按修改时间倒序。
+  getBaseFiles() {
+    return this.app.vault.getFiles().filter((f) => f.extension === BASE_EXT).sort((a, b) => b.stat.mtime - a.stat.mtime);
+  }
+  // 把 .base 文件按所在文件夹分组。根目录文件放进「（根目录）」组。
+  groupBasesByFolder(files) {
+    const groups = /* @__PURE__ */ new Map();
+    for (const file of files) {
+      const path = String(file.path || "");
+      const idx = path.lastIndexOf("/");
+      const folder = idx === -1 ? "\uFF08\u6839\u76EE\u5F55\uFF09" : path.slice(0, idx);
+      if (!groups.has(folder)) groups.set(folder, []);
+      groups.get(folder).push(file);
+    }
+    const list = Array.from(groups, ([folder, items]) => ({ folder, items }));
+    list.sort((a, b) => {
+      if (a.folder === "\uFF08\u6839\u76EE\u5F55\uFF09") return 1;
+      if (b.folder === "\uFF08\u6839\u76EE\u5F55\uFF09") return -1;
+      return a.folder.localeCompare(b.folder, "zh-CN");
+    });
+    return list;
   }
   // 导航栏「画布」徽标。切页时整页重绘，数字自然会跟上；
   // 但在画布集里增删画布走的是局部刷新，导航不会重绘，
@@ -25294,6 +25376,20 @@ var NovalView = class extends ItemView {
     const item = this.appEl.querySelector('.cl-navitem[data-nav="inbox"]');
     if (!item) return;
     const total = this.inboxFiles().length;
+    let badge = item.querySelector(".cl-navcount");
+    if (!total) {
+      if (badge) badge.remove();
+      return;
+    }
+    if (!badge) badge = item.createDiv({ cls: "cl-navcount" });
+    const next = String(total);
+    if (badge.textContent !== next) badge.setText(next);
+  }
+  syncDatabaseNavCount() {
+    if (!this.appEl) return;
+    const item = this.appEl.querySelector('.cl-navitem[data-nav="database"]');
+    if (!item) return;
+    const total = this.getBaseFiles().length;
     let badge = item.querySelector(".cl-navcount");
     if (!total) {
       if (badge) badge.remove();
@@ -25448,7 +25544,7 @@ var NovalView = class extends ItemView {
     this.renderNav(root);
     const main = root.createDiv({ cls: "cl-main" });
     const restore = main.createDiv({ cls: "cl-navrestore" });
-    restore.setAttribute("aria-label", "\u5C55\u5F00 Noval \u4FA7\u680F");
+    restore.setAttribute("aria-label", "\u5C55\u5F00 Noval-S \u4FA7\u680F");
     setIcon(restore, "chevrons-right");
     restore.onclick = () => this.setNavCollapsed(false);
     const scroll = main.createDiv({ cls: "cl-scroll" });
@@ -25458,6 +25554,8 @@ var NovalView = class extends ItemView {
       this.renderCanvas(scroll);
     } else if (this.active === "notes") {
       this.renderNotes(scroll);
+    } else if (this.active === "database") {
+      this.renderDatabase(scroll);
     } else if (this.active === "home") {
       this.renderHome(scroll);
     } else {
@@ -25476,10 +25574,10 @@ var NovalView = class extends ItemView {
     brandText.createDiv({ cls: "cl-brand-name", text: brandName });
     brandText.createDiv({
       cls: "cl-brand-sub",
-      text: brandName === "\u4E2A\u4EBA\u5DE5\u4F5C\u53F0" ? "Noval Workspace" : "\u4E2A\u4EBA\u5DE5\u4F5C\u53F0"
+      text: brandName === "\u4E2A\u4EBA\u5DE5\u4F5C\u53F0" ? "Noval-S Workspace" : "\u4E2A\u4EBA\u5DE5\u4F5C\u53F0"
     });
     const collapseBtn = brand.createDiv({ cls: "cl-navtoggle" });
-    collapseBtn.setAttribute("aria-label", "\u6536\u8D77 Noval \u4FA7\u680F");
+    collapseBtn.setAttribute("aria-label", "\u6536\u8D77 Noval-S \u4FA7\u680F");
     setIcon(collapseBtn, "chevrons-left");
     collapseBtn.onclick = () => this.setNavCollapsed(true);
     const navSearch = nav.createDiv({
@@ -25624,6 +25722,14 @@ var NovalView = class extends ItemView {
       onClick: () => this.go("notes")
     });
     this.fillCardCount(cardsItem);
+    addItem(workspace, {
+      label: "\u6570\u636E\u5E93",
+      icon: "database",
+      active: this.active === "database",
+      count: this.getBaseFiles().length,
+      navKey: "database",
+      onClick: () => this.go("database")
+    });
     const foot = nav.createDiv({ cls: "cl-navfoot" });
     const settingsBtn = foot.createDiv({ cls: "cl-navitem" });
     settingsBtn.setAttribute("aria-label", "\u8BBE\u7F6E");
@@ -26123,7 +26229,7 @@ var NovalView = class extends ItemView {
     if (!boards.length) {
       boardGrid.createDiv({ cls: "cl-hm-empty", text: "\u8FD8\u6CA1\u6709\u767D\u677F\uFF0C\u53BB\u753B\u5E03\u96C6\u65B0\u5EFA\u4E00\u5F20\u3002" });
     }
-    page.createDiv({ cls: "cl-hm-foot", text: "\u6570\u636E\u5B9E\u65F6\u8BFB\u53D6 \xB7 Noval v" + this.plugin.manifest.version });
+    page.createDiv({ cls: "cl-hm-foot", text: "\u6570\u636E\u5B9E\u65F6\u8BFB\u53D6 \xB7 Noval-S v" + this.plugin.manifest.version });
     this.fillHomeBoards(boardEls);
     this.fillHomeCards(noteWrap);
   }
@@ -26507,7 +26613,7 @@ var NovalView = class extends ItemView {
     if (!cards.length) {
       container.createDiv({
         cls: "cl-empty",
-        text: "\u8FD8\u6CA1\u6709\u901F\u8BB0\u5361\u7247\u3002\u7528 Noval \u8BB0\u4E00\u6761\uFF0C\u5B83\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC\u3002"
+        text: "\u8FD8\u6CA1\u6709\u901F\u8BB0\u5361\u7247\u3002\u7528 Noval-S \u8BB0\u4E00\u6761\uFF0C\u5B83\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC\u3002"
       });
       return;
     }
@@ -27545,7 +27651,7 @@ var NovalView = class extends ItemView {
       head.createEl("h1", { text: "\u767D\u677F" });
       head.createDiv({
         cls: "cl-sub",
-        text: "Noval \u753B\u5E03\u96C6\u6CA1\u6709\u52A0\u8F7D\u6210\u529F\uFF0C\u8BF7\u6253\u5F00\u63A7\u5236\u53F0\u67E5\u770B [noval] \u65E5\u5FD7\u3002"
+        text: "Noval-S \u753B\u5E03\u96C6\u6CA1\u6709\u52A0\u8F7D\u6210\u529F\uFF0C\u8BF7\u6253\u5F00\u63A7\u5236\u53F0\u67E5\u770B [noval] \u65E5\u5FD7\u3002"
       });
       return;
     }
@@ -27560,12 +27666,73 @@ var NovalView = class extends ItemView {
       head.createEl("h1", { text: "\u5361\u7247\u7B14\u8BB0" });
       head.createDiv({
         cls: "cl-sub",
-        text: "Noval \u6CA1\u6709\u52A0\u8F7D\u6210\u529F\uFF0C\u8BF7\u6253\u5F00\u63A7\u5236\u53F0\u67E5\u770B [noval] \u65E5\u5FD7\u3002"
+        text: "Noval-S \u6CA1\u6709\u52A0\u8F7D\u6210\u529F\uFF0C\u8BF7\u6253\u5F00\u63A7\u5236\u53F0\u67E5\u770B [noval] \u65E5\u5FD7\u3002"
       });
       return;
     }
     if (!this.notes) this.notes = new NovalNotesPanel(this.app, noval, this);
     this.notes.mount(el);
+  }
+  // 数据库专属区域：扫描库里所有 .base 文件，按它们所在的文件夹分组展示。
+  renderDatabase(el) {
+    el.addClass("cl-scroll-database");
+    const page = el.createDiv({ cls: "cl-db-page" });
+    const allFiles = this.getBaseFiles();
+    const head = page.createDiv({ cls: "cl-db-head" });
+    const headMain = head.createDiv({ cls: "cl-db-head-main" });
+    headMain.createEl("h1", { text: "\u6570\u636E\u5E93" });
+    headMain.createDiv({
+      cls: "cl-db-sub",
+      text: "\u626B\u63CF\u5E93\u91CC\u7684\u6240\u6709 .base \u6587\u4EF6\uFF0C\u6309\u6240\u5728\u6587\u4EF6\u5939\u5206\u7EC4\u3002"
+    });
+    const stat = head.createDiv({ cls: "cl-db-stat" });
+    const statValue = stat.createDiv({ cls: "cl-db-stat-value", text: String(allFiles.length) });
+    stat.createDiv({ cls: "cl-db-stat-label", text: "base \u6587\u4EF6" });
+    const controls = page.createDiv({ cls: "cl-db-controls" });
+    const searchWrap = controls.createDiv({ cls: "cl-db-search" });
+    setIcon(searchWrap.createSpan({ cls: "cl-db-searchico" }), "search");
+    const input = searchWrap.createEl("input", {
+      cls: "cl-db-input",
+      attr: { type: "text", placeholder: "\u641C\u7D22\u6570\u636E\u5E93\u540D\u79F0\u6216\u8DEF\u5F84\u2026" }
+    });
+    const refreshBtn = controls.createEl("button", { cls: "cl-db-refresh" });
+    setIcon(refreshBtn, "refresh-cw");
+    refreshBtn.setAttribute("aria-label", "\u5237\u65B0");
+    refreshBtn.onclick = () => this.refreshModulePage();
+    const body = page.createDiv({ cls: "cl-db-body" });
+    const draw = () => {
+      body.empty();
+      const q = String(input.value || "").trim().toLowerCase();
+      const files = q ? allFiles.filter((f) => (f.basename + " " + f.path).toLowerCase().includes(q)) : allFiles;
+      if (!files.length) {
+        body.createDiv({
+          cls: "cl-db-empty",
+          text: q ? "\u6CA1\u6709\u5339\u914D\u7684\u6570\u636E\u5E93\u3002" : "\u5E93\u91CC\u8FD8\u6CA1\u6709 .base \u6587\u4EF6\u3002\u5728\u6587\u4EF6\u6811\u91CC\u65B0\u5EFA\u4E00\u4E2A .base \u5C31\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC\u3002"
+        });
+        return;
+      }
+      const groups = this.groupBasesByFolder(files);
+      for (const group of groups) {
+        const section = body.createDiv({ cls: "cl-db-group" });
+        const gh = section.createDiv({ cls: "cl-db-grouphead" });
+        setIcon(gh.createSpan({ cls: "cl-db-folderico" }), "folder");
+        gh.createSpan({ cls: "cl-db-foldername", text: group.folder });
+        gh.createSpan({ cls: "cl-db-groupcount", text: String(group.items.length) });
+        const grid = section.createDiv({ cls: "cl-db-grid" });
+        for (const file of group.items) {
+          const card = grid.createDiv({ cls: "cl-db-card" });
+          const icon = card.createDiv({ cls: "cl-db-cardico" });
+          setIcon(icon, "table-2");
+          const info = card.createDiv({ cls: "cl-db-cardinfo" });
+          info.createDiv({ cls: "cl-db-cardname", text: file.basename });
+          const when = new Date(file.stat.mtime);
+          info.createDiv({ cls: "cl-db-cardmeta", text: when.toLocaleDateString() });
+          card.onclick = () => this.openFile(file);
+        }
+      }
+    };
+    input.oninput = draw;
+    draw();
   }
 };
 function renderNotesAiSettings(containerEl, plugin) {
@@ -27699,7 +27866,7 @@ var NovalSettingTab = class extends PluginSettingTab {
         if (leaf && leaf.view && leaf.view.openModuleManager) {
           leaf.view.openModuleManager();
         } else {
-          new Notice("\u8BF7\u5148\u6253\u5F00 Noval \u5DE5\u4F5C\u53F0\uFF0C\u518D\u7BA1\u7406\u6A21\u5757\u3002");
+          new Notice("\u8BF7\u5148\u6253\u5F00 Noval-S \u5DE5\u4F5C\u53F0\uFF0C\u518D\u7BA1\u7406\u6A21\u5757\u3002");
         }
       })
     );
@@ -27814,15 +27981,15 @@ module.exports = class NovalPlugin extends Plugin {
     this.requestRefresh = debounce(() => this.refreshAll(), 700, true);
     this.registerView(VIEW_TYPE, (leaf) => new NovalView(leaf, this));
     if (PLUGIN_ICON_SVG) addIcon(PLUGIN_ICON_ID, PLUGIN_ICON_SVG);
-    this.addRibbonIcon(PLUGIN_ICON_ID, "\u6253\u5F00 Noval", () => this.activateView());
+    this.addRibbonIcon(PLUGIN_ICON_ID, "\u6253\u5F00 Noval-S", () => this.activateView());
     this.addCommand({
       id: "open-noval",
-      name: "\u6253\u5F00 Noval",
+      name: "\u6253\u5F00 Noval-S",
       callback: () => this.activateView()
     });
     this.addCommand({
       id: "toggle-noval-nav",
-      name: "\u5207\u6362 Noval \u4FA7\u680F",
+      name: "\u5207\u6362 Noval-S \u4FA7\u680F",
       callback: () => {
         const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0];
         if (leaf && leaf.view && leaf.view.setNavCollapsed) {
@@ -27849,7 +28016,7 @@ module.exports = class NovalPlugin extends Plugin {
     });
     this.addCommand({
       id: "open-canvas-gallery",
-      name: "\u6253\u5F00 Noval \u753B\u5E03\u96C6",
+      name: "\u6253\u5F00 Noval-S \u753B\u5E03\u96C6",
       callback: async () => {
         await this.activateView();
         const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0];
@@ -27913,6 +28080,7 @@ module.exports = class NovalPlugin extends Plugin {
       this.app.vault.on("create", (file) => {
         this.requestRefresh();
         this.syncInboxNavCounts();
+        this.syncDatabaseNavCount();
         if (!file || !Array.isArray(file.children)) return;
         const path = String(file.path || "");
         if (!path) return;
@@ -27930,6 +28098,7 @@ module.exports = class NovalPlugin extends Plugin {
       this.app.vault.on("delete", (file) => {
         this.dropOwnership(file.path);
         this.syncInboxNavCounts();
+        this.syncDatabaseNavCount();
         if (file && Array.isArray(file.children)) {
           if (this.pruneMissingModules()) this.persistSettings();
           this.refreshNavs();
@@ -27942,11 +28111,31 @@ module.exports = class NovalPlugin extends Plugin {
         this.remapOwnership(oldPath, file.path);
         this.remapModuleFolder(oldPath, file.path);
         this.syncInboxNavCounts();
+        this.syncDatabaseNavCount();
         if (file && Array.isArray(file.children)) this.refreshNavs();
         this.requestRefresh();
       })
     );
     this.registerEvent(this.app.metadataCache.on("resolved", () => this.requestRefresh()));
+    this._sorterOrderSig = null;
+    this.registerInterval(window.setInterval(() => {
+      try {
+        const plugins = this.app.plugins && this.app.plugins.plugins;
+        const sorter = plugins && plugins["sidebar-sorter"];
+        const api = sorter && (sorter.api || sorter.sorter);
+        if (!api || typeof api.allOrders !== "function") return;
+        const sig = JSON.stringify(api.allOrders());
+        if (this._sorterOrderSig === null) {
+          this._sorterOrderSig = sig;
+          return;
+        }
+        if (sig !== this._sorterOrderSig) {
+          this._sorterOrderSig = sig;
+          this.refreshNavs();
+        }
+      } catch (e) {
+      }
+    }, 2e3));
   }
   // 素材归属表跟着文件改名 / 删除走，避免记录指向不存在的旧路径。
   remapOwnership(oldPath, newPath) {
@@ -27999,7 +28188,7 @@ module.exports = class NovalPlugin extends Plugin {
     this.unloadBundledPlugins();
   }
   // 处理更名前留在工作区里的旧标签页。
-  // 注意：qm-cards-view 现在是内置 Noval 的正式右侧栏，不能再当旧视图清掉，
+  // 注意：qm-cards-view 现在是内置 Noval-S 的正式右侧栏，不能再当旧视图清掉，
   // 否则每次启动都会把上次开着的卡片笔记关掉。
   closeLegacyViews() {
     const remap = { "collis-view": VIEW_TYPE, "collis-gallery": "noval-gallery" };
@@ -28075,7 +28264,7 @@ module.exports = class NovalPlugin extends Plugin {
     leaf.setViewState({ type: QM_VIEW_TYPE, active: true });
     this.app.workspace.revealLeaf(leaf);
   }
-  /* 一次性迁移：插件更名为 Noval 后，白板后缀从 .volis 改成 .noval。
+  /* 一次性迁移：插件更名为 Noval-S 后，白板后缀从 .volis 改成 .noval。
    * 只改扩展名，不碰文件内容；目标同名文件已存在时跳过，避免覆盖。 */
   async migrateBoardExtension() {
     const oldExt = LEGACY.boardExt.map((ext) => "." + ext);
@@ -28218,7 +28407,7 @@ module.exports = class NovalPlugin extends Plugin {
       console.log("[noval] \u5DF2\u52A0\u8F7D\u5185\u7F6E\u63D2\u4EF6 " + manifest.id);
     } catch (error) {
       console.error("[noval] \u5185\u7F6E\u63D2\u4EF6\u542F\u52A8\u5931\u8D25: " + spec.id, error);
-      new Notice("Noval\uFF1A\u5185\u7F6E " + spec.id + " \u542F\u52A8\u5931\u8D25\uFF0C\u8BF7\u67E5\u770B\u63A7\u5236\u53F0");
+      new Notice("Noval-S\uFF1A\u5185\u7F6E " + spec.id + " \u542F\u52A8\u5931\u8D25\uFF0C\u8BF7\u67E5\u770B\u63A7\u5236\u53F0");
     }
   }
   unloadBundledPlugins() {
