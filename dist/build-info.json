@@ -1,10 +1,10 @@
 {
   "version": "0.9.16",
-  "sources": "8372032a7bb2fc7254e40b9f7b426c49b069be3f7632ad2ac6ccc0ce1d1fe74b",
+  "sources": "12fe5bad3c23d8e3fd05fe66dc0819412868049a01fa08335f2227f521148fad",
   "esbuild": "0.28.2",
   "products": {
     "main.js": "4a19f249d7ae45e7cce092990e415b4a5edd3aa0a01e9bf8aa90f21981c074b5",
-    "styles.css": "bdf137d967216671bec25f0676b02dadefc35d8736711e30d47f7264b8889f4f",
+    "styles.css": "6ebb8b448c29680fe9b67a409690dcaa5fbf2f568ae290ebb3ed7177c0d3b5c2",
     "manifest.json": "5c75be8168fc0ec2a7293ffd98c073054a3211fd4195b755bc80148da74c382f"
   }
 }

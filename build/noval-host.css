@@ -3386,12 +3386,12 @@ body.theme-dark {
   width: 30px;
   height: 30px;
   flex: 0 0 30px;
-  border-radius: 9px;
-  font-size: 14px;
-  font-weight: 800;
-  color: #1f2a18;
-  background: linear-gradient(135deg, #a9c98a 0%, #92bfb8 55%, #b394af 100%);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  background: #5f8a4a;
+  box-shadow: none;
 }
 
 .noval-view .cl-brand-txt {
