@@ -798,6 +798,14 @@ function fileTypeInfo(file) {
   if (ext === "base") icon = "database";
   return { key, icon, label: THUMB_KIND_LABELS[key] || "\u6587\u4EF6" };
 }
+/* 导航一级目录 / 模块脉搏计数只认这些「内容文件」：
+ * 笔记 md（含 Excalidraw 的 .excalidraw.md）、白板 noval/canvas、
+ * Obsidian Base(base)、老式 Excalidraw(.excalidraw)。
+ * 图片/PDF/音视频/压缩包等附件不计入数量，但仍照常在模块页里展示。 */
+var COUNTABLE_EXTS = new Set(["md", "noval", "base", "canvas", "excalidraw"]);
+function isCountableFile(file) {
+  return COUNTABLE_EXTS.has(String(file && file.extension || "").toLowerCase());
+}
 function stripNoteBody(raw) {
   const text = String(raw || "").replace(/^\uFEFF/, "");
   const fm = text.match(/^---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n?/);
@@ -4053,6 +4061,7 @@ var NovalView = class extends ItemView {
       const children = this.submodulesOf(mod);
       const expanded = this._navExpanded.has(key);
       const index = allModules.indexOf(mod);
+      const navFiles = children.length ? this.moduleTreeNoteFiles(mod) : this.moduleNoteFiles(mod);
       const navItem = addItem(modules, {
         label: mod.name,
         icon: mod.icon || (children.length ? "folder" : "file-text"),
@@ -4061,7 +4070,9 @@ var NovalView = class extends ItemView {
         active: this.active === key,
         // 父模块显示「含子模块」的总数（自身本层 + 所有后代），与页头口径一致；
         // 没有子模块时就是本层数量，与以前行为相同。
-        count: (children.length ? this.moduleTreeNoteFiles(mod) : this.moduleNoteFiles(mod)).length,
+        // 一级目录只统计内容文件（md/noval/base/canvas/excalidraw）；
+        // 子文件夹（depth>0）仍统计所有文件。
+        count: (depth === 0 ? navFiles.filter(isCountableFile) : navFiles).length,
         depth,
         chevron: true,
         hasChildren: children.length > 0,
@@ -4526,7 +4537,8 @@ var NovalView = class extends ItemView {
     });
     const ranked = visibleRoots.map((mod) => {
       const children = this.submodulesOf(mod);
-      const files = children.length ? this.moduleTreeNoteFiles(mod) : this.moduleNoteFiles(mod);
+      const files = (children.length ? this.moduleTreeNoteFiles(mod) : this.moduleNoteFiles(mod))
+        .filter(isCountableFile);
       /* 活跃度 = 近 7 天更新过的笔记数。
        * 旧口径用 frontmatter status（进行中/在读/草稿等），但库里几乎没有笔记
        * 会填这个字段，导致所有模块都显示“0 进行中”、排序只能靠总数。

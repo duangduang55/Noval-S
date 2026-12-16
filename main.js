@@ -22748,6 +22748,10 @@ function fileTypeInfo(file) {
   if (ext === "base") icon = "database";
   return { key, icon, label: THUMB_KIND_LABELS[key] || "\u6587\u4EF6" };
 }
+var COUNTABLE_EXTS = /* @__PURE__ */ new Set(["md", "noval", "base", "canvas", "excalidraw"]);
+function isCountableFile(file) {
+  return COUNTABLE_EXTS.has(String(file && file.extension || "").toLowerCase());
+}
 function stripNoteBody(raw) {
   const text = String(raw || "").replace(/^\uFEFF/, "");
   const fm = text.match(/^---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n?/);
@@ -25930,6 +25934,7 @@ var NovalView = class extends ItemView {
       const children = this.submodulesOf(mod);
       const expanded = this._navExpanded.has(key);
       const index = allModules.indexOf(mod);
+      const navFiles = children.length ? this.moduleTreeNoteFiles(mod) : this.moduleNoteFiles(mod);
       const navItem = addItem(modules, {
         label: mod.name,
         icon: mod.icon || (children.length ? "folder" : "file-text"),
@@ -25938,7 +25943,9 @@ var NovalView = class extends ItemView {
         active: this.active === key,
         // 父模块显示「含子模块」的总数（自身本层 + 所有后代），与页头口径一致；
         // 没有子模块时就是本层数量，与以前行为相同。
-        count: (children.length ? this.moduleTreeNoteFiles(mod) : this.moduleNoteFiles(mod)).length,
+        // 一级目录只统计内容文件（md/noval/base/canvas/excalidraw）；
+        // 子文件夹（depth>0）仍统计所有文件。
+        count: (depth === 0 ? navFiles.filter(isCountableFile) : navFiles).length,
         depth,
         chevron: true,
         hasChildren: children.length > 0,
@@ -26435,7 +26442,7 @@ var NovalView = class extends ItemView {
     });
     const ranked = visibleRoots.map((mod) => {
       const children = this.submodulesOf(mod);
-      const files = children.length ? this.moduleTreeNoteFiles(mod) : this.moduleNoteFiles(mod);
+      const files = (children.length ? this.moduleTreeNoteFiles(mod) : this.moduleNoteFiles(mod)).filter(isCountableFile);
       const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1e3;
       const active = files.filter((f) => (f.stat && f.stat.mtime || 0) >= weekAgo).length;
       return { mod, total: files.length, active };
