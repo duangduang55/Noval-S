@@ -7185,3 +7185,12 @@ body.theme-light .noval-view .cl-hm-todoico { background: rgba(95, 138, 74, 0.12
   line-height: 1.7;
   color: var(--text-muted);
 }
+
+/* Obsidian 全局 body{user-select:none} 会让本视图内的输入框点击后无法定位光标
+   （focus 后立刻被全局 click handler blur）。所有可编辑控件显式恢复 user-select。 */
+.noval-view input,
+.noval-view textarea,
+.noval-view [contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
+}
