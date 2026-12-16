@@ -3,7 +3,7 @@
 > 一个插件，四样东西：**工作台模块视图**、**数据库入口**、**速记卡片**、**画布集**。启用这一个就够了。
 
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.13.0%2B-7c6df2)](https://obsidian.md)
-[![Version](https://img.shields.io/badge/version-0.9.16-blue)](https://github.com/duangduang55/Noval-S/releases)
+[![Version](https://img.shields.io/badge/version-0.9.17-blue)](https://github.com/duangduang55/Noval-S/releases)
 [![Desktop only](https://img.shields.io/badge/platform-desktop-lightgrey)](#)
 
 ## 界面预览
@@ -70,6 +70,10 @@
 需要从源码手动安装的话，到 [Releases](https://github.com/duangduang55/Noval-S/releases) 下载最新版的 `main.js`、`manifest.json`、`styles.css`，放进库目录下的 `.obsidian/plugins/noval-s/`，再到设置里刷新并启用。
 
 ## 更新日志
+
+### 0.9.17
+- 模块页现在展示文件夹里的所有文件（图片、PDF、视频、音频、Obsidian Base 等），不再只显示 `.md`；不同类型按图标、配色和真实缩略图区分。
+- 修复画布路径改到子文件夹（如 `画布/Noval`）后，根「画布」模块仍被当作保留目录而不显示的问题；导航与同步口径现已一致。
 
 ### 0.9.16
 - 管理模块界面新增「隐藏/显示」按钮（位于「编辑」前）：可以把模块从左侧导航隐藏，也可以在这里恢复显示；隐藏只影响导航展示，不影响文件夹与白板数据。模块右键菜单也新增了隐藏/显示入口。

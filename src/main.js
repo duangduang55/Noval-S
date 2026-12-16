@@ -2606,8 +2606,11 @@ var NovalView = class extends ItemView {
     const folder = String(this.plugin.canvasFolderPath()).replace(/^\/+|\/+$/g, "").toLowerCase();
     // 当前画布路径：有用户显式模块时放行，否则作为画布目录过滤
     if (dir === folder) return !this.hasExplicitModuleAt(dir);
-    // 默认画布名「画布」始终是保留目录，不因当前路径改到别处而重新冒出来
-    if (dir === "\u753B\u5E03") return true;
+    // 默认画布名「画布」：只有当画布路径仍是根「画布」时才保留过滤。
+    // 画布路径一旦改到别处（如 画布/Noval），根「画布」就应作为普通模块显示，
+    // 与 syncModulesFromVault() 用当前 canvasFolderPath 过滤的口径保持一致，
+    // 否则会出现「路径改了但画布模块还是不显示」的不一致。
+    if (dir === "\u753B\u5E03" && folder === "\u753B\u5E03") return true;
     return false;
   }
   /* 文件夹 → 模块：优先复用 settings 里的配置（名称/图标/颜色），

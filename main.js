@@ -24510,7 +24510,7 @@ var NovalView = class extends ItemView {
     if (!dir) return false;
     const folder = String(this.plugin.canvasFolderPath()).replace(/^\/+|\/+$/g, "").toLowerCase();
     if (dir === folder) return !this.hasExplicitModuleAt(dir);
-    if (dir === "\u753B\u5E03") return true;
+    if (dir === "\u753B\u5E03" && folder === "\u753B\u5E03") return true;
     return false;
   }
   /* 文件夹 → 模块：优先复用 settings 里的配置（名称/图标/颜色），
