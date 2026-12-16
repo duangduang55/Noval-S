@@ -22016,7 +22016,6 @@ var NovalBoardBundle = require_noval_board_core();
 var { NovalGalleryPanel } = require_noval_gallery();
 var { NovalNotesPanel } = require_noval_notes();
 var NovalAiTag = require_noval_ai_tag();
-var TODO_FILE_PRIMARY = "00-Inbox/\u5F85\u529E.md";
 var TODO_FILE_FALLBACK = "\u5F85\u529E.md";
 var TODO_DAY_HEAD = /^##\s+(\d{4}-\d{2}-\d{2})\s*$/;
 var TODO_ITEM_LINE = /^(\s*)[-*]\s+\[([ xX])\]\s+(.*)$/;
@@ -22127,6 +22126,33 @@ function todoRemoveLine(text, day, target) {
   if (at < 0) return null;
   lines.splice(at, 1);
   return todoRestoreEol(raw, lines.join("\n"));
+}
+function todoEditLine(text, day, target, newText) {
+  const raw = text;
+  const src = todoNormalize(text);
+  const lines = src.split("\n");
+  const at = todoFindLine(src, day, target);
+  if (at < 0) return null;
+  const hit = TODO_ITEM_LINE.exec(lines[at]);
+  if (!hit) return null;
+  const mark = hit[2].toLowerCase() === "x" ? "x" : " ";
+  lines[at] = (hit[1] || "") + "- [" + mark + "] " + String(newText || "").replace(/\s+/g, " ").trim();
+  return todoRestoreEol(raw, lines.join("\n"));
+}
+function todoParseMeta(text) {
+  let body = String(text == null ? "" : text);
+  let priority = "";
+  const pm = /^!([高中低])\s+/.exec(body);
+  if (pm) {
+    priority = pm[1];
+    body = body.slice(pm[0].length);
+  }
+  const tags = [];
+  body = body.replace(/(^|\s)#([^\s#]+)/g, (all, pre, tag) => {
+    tags.push(tag);
+    return pre;
+  }).replace(/\s+/g, " ").trim();
+  return { body, priority, tags };
 }
 var RenameFileModal = class extends Modal {
   constructor(app, initial, onSubmit, heading) {
@@ -22531,7 +22557,11 @@ var DEFAULT_SETTINGS = {
   // 首页今日待办：独立于笔记存在这里，不写进用户的笔记文件
   todos: [],
   // 已完成条目在卡片里默认收成一行
-  todoFoldDone: true
+  todoFoldDone: true,
+  // 待办笔记路径（相对库根目录）。留空 = 沿用旧的 00-Inbox/待办.md 逻辑。
+  todoFile: "",
+  // 待办存储模式：all = 永远一个文件；year = 每年一个；month = 每月一个。
+  todoMode: "all"
 };
 var ACTIVE_STATUSES = [
   "active",
@@ -25385,14 +25415,14 @@ var NovalView = class extends ItemView {
   }
   /** 画布引用索引更新了：只有模块页画了标记，别的页不用重绘 */
   onBoardRefsChanged() {
-    if (this.active === "home" || this.active === "inbox" || this.active === "canvas" || this.active === "notes" || this.active === "database") return;
+    if (this.active === "home" || this.active === "todo" || this.active === "inbox" || this.active === "canvas" || this.active === "notes" || this.active === "database") return;
     this.refreshModulePage();
   }
   go(id) {
     if (this.active === "canvas" && id !== "canvas") this.destroyGallery();
     if (this.active === "notes" && id !== "notes") this.destroyNotes();
     const mod = this.moduleById(id);
-    const builtin = ["home", "inbox", "canvas", "notes", "database"].includes(id);
+    const builtin = ["home", "todo", "inbox", "canvas", "notes", "database"].includes(id);
     if (!mod && !builtin) {
       this.active = "home";
     } else {
@@ -25649,6 +25679,8 @@ var NovalView = class extends ItemView {
       this.renderNotes(scroll);
     } else if (this.active === "database") {
       this.renderDatabase(scroll);
+    } else if (this.active === "todo") {
+      this.renderTodoPage(scroll);
     } else if (this.active === "home") {
       this.renderHome(scroll);
     } else {
@@ -25734,6 +25766,14 @@ var NovalView = class extends ItemView {
       active: this.active === "home",
       onClick: () => this.go("home")
     });
+    const todoItem = addItem(overview, {
+      label: "\u5F85\u529E",
+      icon: "check-square",
+      active: this.active === "todo",
+      navKey: "todo",
+      onClick: () => this.go("todo")
+    });
+    this._todoNavItem = todoItem;
     const inboxItem = addItem(overview, {
       label: "\u6536\u96C6\u7BB1",
       icon: "inbox",
@@ -26328,26 +26368,93 @@ var NovalView = class extends ItemView {
   }
   /* 今日待办：条目存在插件设置里（不写用户的笔记文件），卡片高度固定，列表自身滚动。 */
   /* 待办笔记路径：默认 00-Inbox/待办.md；没有 00-Inbox 就退回库根目录 */
-  todoFilePath() {
-    const custom = this.plugin.settings && this.plugin.settings.todoFile;
-    if (custom) return custom;
-    const inbox = this.app.vault.getAbstractFileByPath("00-Inbox");
-    return inbox ? TODO_FILE_PRIMARY : TODO_FILE_FALLBACK;
+  /* 待办根目录：设置里填的路径去掉末尾的 .md，取其父目录；没填就沿用 00-Inbox 兜底 */
+  todoBaseDir() {
+    const custom = String(this.plugin.settings && this.plugin.settings.todoFile || "").trim().replace(/^\/+|\/+$/g, "");
+    if (custom) {
+      const idx = custom.lastIndexOf("/");
+      return idx === -1 ? "" : custom.slice(0, idx);
+    }
+    return this.app.vault.getAbstractFileByPath("00-Inbox") ? "00-Inbox" : "";
   }
-  async readTodoDoc() {
-    const path = this.todoFilePath();
+  /* 某一天所属的待办文件路径，随存储模式变化：
+     all = 固定单文件；year = 待办/YYYY.md；month = 待办/YYYY-MM.md */
+  todoFilePath(day) {
+    const s = this.plugin.settings || {};
+    const mode = s.todoMode || "all";
+    const custom = String(s.todoFile || "").trim().replace(/^\/+|\/+$/g, "");
+    if (mode === "all") {
+      if (custom) return custom.endsWith(".md") ? custom : custom + ".md";
+      const dir2 = this.todoBaseDir();
+      return dir2 ? dir2 + "/\u5F85\u529E.md" : TODO_FILE_FALLBACK;
+    }
+    const d = day || todoDayKey();
+    const dir = this.todoBaseDir();
+    const name = (mode === "year" ? d.slice(0, 4) : d.slice(0, 7)) + ".md";
+    return (dir ? dir + "/" : "") + "\u5F85\u529E/" + name;
+  }
+  /* 待办页要扫描的全部文件（按当前模式） */
+  todoAllPaths() {
+    const s = this.plugin.settings || {};
+    const mode = s.todoMode || "all";
+    if (mode === "all") return [this.todoFilePath()];
+    const dir = this.todoBaseDir();
+    const prefix = (dir ? dir + "/" : "") + "\u5F85\u529E/";
+    const re = mode === "year" ? /^\d{4}\.md$/ : /^\d{4}-\d{2}\.md$/;
+    return this.app.vault.getFiles().filter((f) => f.extension === "md" && f.path.startsWith(prefix) && re.test(f.name)).map((f) => f.path).sort();
+  }
+  async ensureFolder(dir) {
+    dir = String(dir || "").replace(/^\/+|\/+$/g, "");
+    if (!dir) return;
+    let cur = "";
+    for (const part of dir.split("/")) {
+      cur = cur ? cur + "/" + part : part;
+      if (!this.app.vault.getAbstractFileByPath(cur)) {
+        try {
+          await this.app.vault.createFolder(cur);
+        } catch (e) {
+        }
+      }
+    }
+  }
+  async readTodoDoc(path) {
+    path = path || this.todoFilePath();
     const file = this.app.vault.getAbstractFileByPath(path);
     if (!file) return { path, exists: false, text: "" };
-    return { path, exists: true, text: await this.app.vault.cachedRead(file) };
+    try {
+      return { path, exists: true, text: await this.app.vault.cachedRead(file) };
+    } catch (e) {
+      return { path, exists: false, text: "" };
+    }
   }
-  /* 今天的条目 + 往日未完成条数（往日只计数，不进卡片） */
+  /* 待办页用的全量数据：按日期倒序，每项带上自己的 path/day/解析后的元信息 */
+  async loadTodoData() {
+    const sections = [];
+    let exists = false;
+    for (const path of this.todoAllPaths()) {
+      const file = this.app.vault.getAbstractFileByPath(path);
+      if (!file || file.extension !== "md") continue;
+      exists = true;
+      const text = await this.readTodoDoc(path).then((d) => d.text);
+      todoScan(text).forEach((s) => {
+        sections.push({
+          day: s.day,
+          path,
+          headLine: s.headLine,
+          items: s.items.map((it) => Object.assign({}, it, { path, day: s.day, meta: todoParseMeta(it.text) }))
+        });
+      });
+    }
+    sections.sort((a, b) => a.day < b.day ? 1 : a.day > b.day ? -1 : 0);
+    return { sections, exists };
+  }
+  /* 今天的条目 + 往日未完成条数（首页卡片用） */
   async loadTodoState() {
-    const doc = await this.readTodoDoc();
     const day = todoDayKey();
-    const sections = todoScan(doc.text);
-    const today = sections.find((s) => s.day === day);
+    const data = await this.loadTodoData();
+    const today = data.sections.find((s) => s.day === day);
     let pastOpen = 0;
-    sections.forEach((s) => {
+    data.sections.forEach((s) => {
       if (s.day >= day) return;
       s.items.forEach((it) => {
         if (!it.done) pastOpen++;
@@ -26355,15 +26462,16 @@ var NovalView = class extends ItemView {
     });
     return {
       day,
-      path: doc.path,
-      exists: doc.exists,
+      path: this.todoFilePath(day),
+      exists: data.exists,
       items: today ? today.items : [],
       pastOpen
     };
   }
   /* 读-改-写走 vault.process，两个窗口同时勾选也不会互相覆盖 */
-  async writeTodoDoc(mutator) {
-    const file = this.app.vault.getAbstractFileByPath(this.todoFilePath());
+  async writeTodoDoc(mutator, path) {
+    path = path || this.todoFilePath();
+    const file = this.app.vault.getAbstractFileByPath(path);
     if (!file) return false;
     let changed = false;
     if (typeof this.app.vault.process === "function") {
@@ -26381,41 +26489,371 @@ var NovalView = class extends ItemView {
     await this.app.vault.modify(file, next);
     return true;
   }
-  async saveTodoBody(body) {
-    const path = this.todoFilePath();
+  async saveTodoBody(body, path) {
+    path = path || this.todoFilePath();
     const file = this.app.vault.getAbstractFileByPath(path);
     if (!file) {
+      const idx = path.lastIndexOf("/");
+      if (idx > 0) await this.ensureFolder(path.slice(0, idx));
       await this.app.vault.create(path, body);
       return;
     }
     await this.app.vault.modify(file, body);
   }
-  async addTodoItem(content) {
-    const state = await this.loadTodoState();
-    if (!state.exists) {
-      await this.saveTodoBody(todoAddLine("", state.day, content));
+  async addTodoItem(content, day) {
+    day = day || todoDayKey();
+    const path = this.todoFilePath(day);
+    const doc = await this.readTodoDoc(path);
+    if (!doc.exists) {
+      await this.saveTodoBody(todoAddLine("", day, content), path);
       return;
     }
-    const ok = await this.writeTodoDoc((data) => todoAddLine(data, state.day, content));
-    if (!ok) new Notice("\u6CA1\u627E\u5230\u300C" + state.day + "\u300D\u8FD9\u4E00\u8282\uFF0C\u8BF7\u68C0\u67E5 " + state.path);
+    const ok = await this.writeTodoDoc((data) => todoAddLine(data, day, content), path);
+    if (!ok) new Notice("\u6CA1\u627E\u5230\u300C" + day + "\u300D\u8FD9\u4E00\u8282\uFF0C\u8BF7\u68C0\u67E5 " + path);
   }
-  async openTodoNote() {
-    const file = this.app.vault.getAbstractFileByPath(this.todoFilePath());
+  async toggleTodoItem(item) {
+    const snap = { line: item.line, text: item.text, done: item.done };
+    return this.writeTodoDoc((data) => todoToggleLine(data, item.day, snap), item.path);
+  }
+  async removeTodoItem(item) {
+    const snap = { line: item.line, text: item.text, done: item.done };
+    return this.writeTodoDoc((data) => todoRemoveLine(data, item.day, snap), item.path);
+  }
+  async editTodoItem(item, newText) {
+    const snap = { line: item.line, text: item.text, done: item.done };
+    return this.writeTodoDoc((data) => todoEditLine(data, item.day, snap, newText), item.path);
+  }
+  async openTodoNote(path) {
+    path = path || this.todoFilePath();
+    const file = this.app.vault.getAbstractFileByPath(path);
     if (!file) {
-      new Notice("\u8FD8\u6CA1\u6709\u5F85\u529E\u7B14\u8BB0\uFF0C\u5728\u5361\u7247\u91CC\u52A0\u4E00\u6761\u5C31\u4F1A\u81EA\u52A8\u521B\u5EFA\u3002");
+      new Notice("\u8FD8\u6CA1\u6709\u5F85\u529E\u7B14\u8BB0\uFF0C\u52A0\u4E00\u6761\u5F85\u529E\u5C31\u4F1A\u81EA\u52A8\u521B\u5EFA\u3002");
       return;
     }
     await this.app.workspace.getLeaf(false).openFile(file);
   }
   /* 早期版本把待办存在 data.json，这里一次性搬到今天的节里 */
   async migrateLegacyTodos(list) {
-    let body = (await this.readTodoDoc()).text;
     const day = todoDayKey();
+    const path = this.todoFilePath(day);
+    let body = (await this.readTodoDoc(path)).text;
     list.slice().reverse().forEach((t) => {
       if (!t || !t.text) return;
       body = todoAddLine(body, day, String(t.text), !!t.done);
     });
-    await this.saveTodoBody(body);
+    await this.saveTodoBody(body, path);
+  }
+  /* OVERVIEW ▸ 待办：独立待办工作台，按天分组，支持今天/本周/全部未完成/已完成四视图。 */
+  async renderTodoPage(scroll) {
+    const s = this.plugin.settings || {};
+    scroll.addClass("cl-todo-scroll");
+    const page = scroll.createDiv({ cls: "cl-todo-page" });
+    const head = page.createDiv({ cls: "cl-todo-head" });
+    const headMain = head.createDiv({ cls: "cl-todo-head-main" });
+    headMain.createEl("h1", { text: "\u5F85\u529E" });
+    const dateLine = headMain.createDiv({ cls: "cl-todo-date" });
+    const now = /* @__PURE__ */ new Date();
+    const weekday = ["\u65E5", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D"][now.getDay()];
+    dateLine.createSpan({
+      text: now.getFullYear() + "\u5E74" + (now.getMonth() + 1) + "\u6708" + now.getDate() + "\u65E5\u3000\u5468" + weekday + " \xB7 \u5199\u8FDB "
+    });
+    dateLine.createEl("b", { text: this.todoFilePath() });
+    const headActions = head.createDiv({ cls: "cl-todo-head-actions" });
+    const headRing = headActions.createDiv({ cls: "cl-todo-ring is-head" });
+    headRing.style.setProperty("--p", "0");
+    headRing.createDiv({ cls: "cl-todo-ring-in", text: "0/0" });
+    const openBtn = headActions.createEl("button", { cls: "cl-todo-btn" });
+    openBtn.createSpan({ text: "\u6253\u5F00\u5F85\u529E\u7B14\u8BB0 \u2197" });
+    openBtn.onclick = () => void this.openTodoNote();
+    const newBtn = headActions.createEl("button", { cls: "cl-todo-btn is-primary" });
+    newBtn.createSpan({ text: "+ \u65B0\u5EFA" });
+    newBtn.onclick = () => {
+      addInput.focus();
+      addInput.select();
+    };
+    const composer = page.createDiv({ cls: "cl-todo-composer" });
+    composer.createSpan({ cls: "cl-todo-composer-plus", text: "+" });
+    const addInput = composer.createEl("input", {
+      cls: "cl-todo-composer-input",
+      attr: {
+        type: "text",
+        placeholder: "\u52A0\u4E00\u6761\u5F85\u529E\uFF0C\u56DE\u8F66\u4FDD\u5B58\u2026",
+        "aria-label": "\u65B0\u5EFA\u5F85\u529E"
+      }
+    });
+    if (this._todoPageDraft) addInput.value = this._todoPageDraft;
+    addInput.addEventListener("input", () => {
+      this._todoPageDraft = addInput.value;
+    });
+    composer.createSpan({ cls: "cl-todo-composer-kbd", text: "\u23CE" });
+    const addBtn = composer.createEl("button", { cls: "cl-todo-composer-add", text: "\u6DFB\u52A0" });
+    const submitAdd = () => {
+      const text = String(addInput.value || "").trim();
+      if (!text) return;
+      addInput.value = "";
+      this._todoPageDraft = "";
+      void this.addTodoItem(text.slice(0, 200)).then(() => void reload());
+    };
+    addBtn.onclick = submitAdd;
+    addInput.addEventListener("keydown", (evt) => {
+      if (evt.key !== "Enter") return;
+      evt.preventDefault();
+      submitAdd();
+    });
+    const controls = page.createDiv({ cls: "cl-todo-controls" });
+    const seg = controls.createDiv({ cls: "cl-todo-seg" });
+    const filters = [
+      ["today", "\u4ECA\u5929"],
+      ["week", "\u672C\u5468"],
+      ["all", "\u5168\u90E8\u672A\u5B8C\u6210"],
+      ["done", "\u5DF2\u5B8C\u6210"]
+    ];
+    let filter = this._todoPageFilter || "today";
+    const segBtns = {};
+    filters.forEach(([key, label]) => {
+      const b = seg.createEl("button", {
+        cls: "cl-todo-seg-btn" + (key === filter ? " is-active" : ""),
+        text: label
+      });
+      b.onclick = () => {
+        filter = key;
+        this._todoPageFilter = key;
+        this._todoGroupOpen = {};
+        Object.keys(segBtns).forEach((k) => segBtns[k].classList.toggle("is-active", k === key));
+        draw();
+      };
+      segBtns[key] = b;
+    });
+    const body = page.createDiv({ cls: "cl-todo-body" });
+    const listWrap = body.createDiv({ cls: "cl-todo-listwrap" });
+    const listEl = listWrap.createDiv({ cls: "cl-todo-list" });
+    const sidebar = body.createDiv({ cls: "cl-todo-side" });
+    let data = { sections: [], exists: false };
+    const dayInstance = (offset) => {
+      const d = /* @__PURE__ */ new Date();
+      d.setDate(d.getDate() + offset);
+      return todoDayKey(d);
+    };
+    const weekStart = dayInstance(-6);
+    const relabel = (allItems) => {
+      const today = todoDayKey();
+      const todayItems = allItems.filter((it) => it.day === today);
+      const done = todayItems.filter((it) => it.done).length;
+      const open = todayItems.length - done;
+      if (this._todoNavItem) {
+        const badge = this._todoNavItem.querySelector(".cl-navcount");
+        if (badge) badge.setText(String(open));
+      }
+      const pct = todayItems.length ? Math.round(done / todayItems.length * 100) : 0;
+      headRing.style.setProperty("--p", String(pct));
+      const hin = headRing.querySelector(".cl-todo-ring-in");
+      if (hin) hin.setText(done + "/" + todayItems.length);
+      return { todayItems, done, open, pct };
+    };
+    const drawSide = (allItems, info) => {
+      sidebar.empty();
+      const pcard = sidebar.createDiv({ cls: "cl-todo-sidecard" });
+      const ph = pcard.createDiv({ cls: "cl-todo-side-title" });
+      ph.createSpan({ text: "\u4ECA\u65E5\u8FDB\u5EA6" });
+      ph.createSpan({ cls: "cl-todo-side-extra", text: todoDayKey().slice(5) });
+      const big = pcard.createDiv({ cls: "cl-todo-bigprog" });
+      const ring = big.createDiv({ cls: "cl-todo-ring" });
+      ring.style.setProperty("--p", String(info.pct));
+      ring.createDiv({ cls: "cl-todo-ring-in", text: info.pct + "%" });
+      const num = big.createDiv({ cls: "cl-todo-bignum" });
+      num.createEl("b", { text: info.done + " / " + info.todayItems.length + " \u6761" });
+      num.createDiv({ text: "\u5DF2\u5B8C\u6210 \xB7 \u4ECA\u65E5" });
+      const streakCard = sidebar.createDiv({ cls: "cl-todo-sidecard" });
+      const sh = streakCard.createDiv({ cls: "cl-todo-side-title" });
+      sh.createSpan({ text: "\u8FDE\u7EED\u8BB0\u5F55" });
+      sh.createSpan({ cls: "cl-todo-side-extra", text: "\u575A\u6301" });
+      const doneDays = new Set(allItems.filter((it) => it.done).map((it) => it.day));
+      let streak = 0;
+      let cursor = 0;
+      if (doneDays.has(todoDayKey())) {
+        while (doneDays.has(dayInstance(-cursor))) {
+          streak++;
+          cursor++;
+        }
+      } else {
+        cursor = 1;
+        while (doneDays.has(dayInstance(-cursor))) {
+          streak++;
+          cursor++;
+        }
+      }
+      const streakVal = streakCard.createDiv({ cls: "cl-todo-streak" });
+      streakVal.createEl("b", { text: String(streak) });
+      streakVal.createSpan({ text: " \u5929 \xB7 \u6BCF\u5929\u81F3\u5C11\u5B8C\u6210\u4E00\u6761" });
+      const chartCard = sidebar.createDiv({ cls: "cl-todo-sidecard" });
+      const ch = chartCard.createDiv({ cls: "cl-todo-side-title" });
+      ch.createSpan({ text: "\u8FD1 7 \u5929\u5B8C\u6210" });
+      ch.createSpan({ cls: "cl-todo-side-extra", text: "\u6761\u76EE\u6570" });
+      const mini = chartCard.createDiv({ cls: "cl-todo-mini" });
+      const dayRow = chartCard.createDiv({ cls: "cl-todo-mini-days" });
+      const counts = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = dayInstance(-i);
+        counts.push({ day: d, n: allItems.filter((it) => it.done && it.day === d).length });
+      }
+      const max = Math.max(1, ...counts.map((c) => c.n));
+      counts.forEach((c) => {
+        const col = mini.createDiv({ cls: "cl-todo-minicol" });
+        const bar = col.createDiv({ cls: "cl-todo-minibar" });
+        const fill = bar.createDiv({ cls: "cl-todo-minifill" });
+        fill.style.height = Math.round(c.n / max * 100) + "%";
+        col.setAttribute("title", c.day + " \xB7 " + c.n + " \u6761");
+        const dw = ["\u65E5", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D"][(/* @__PURE__ */ new Date(c.day + "T00:00:00")).getDay()];
+        dayRow.createSpan({ text: dw });
+      });
+      const foot = sidebar.createDiv({ cls: "cl-todo-footnote" });
+      foot.createSpan({ cls: "cl-todo-footdot" });
+      foot.createSpan({ text: "\u6570\u636E\u5B9E\u65F6\u5199\u5165\u5F85\u529E\u7B14\u8BB0\uFF0CObsidian \u91CC\u53EF\u76F4\u63A5\u7F16\u8F91" });
+    };
+    const makeItem = (it, container) => {
+      const row = (container || listEl).createDiv({ cls: "cl-todo-item" + (it.done ? " is-done" : "") });
+      const box = row.createDiv({ cls: "cl-todo-box" });
+      box.setAttribute("role", "checkbox");
+      box.setAttribute("tabindex", "0");
+      box.setAttribute("aria-checked", it.done ? "true" : "false");
+      if (it.done) setIcon(box, "check");
+      const toggle = () => void this.toggleTodoItem(it).then((ok) => {
+        if (!ok) new Notice("\u5728\u5F85\u529E\u7B14\u8BB0\u91CC\u6CA1\u627E\u5230\u8FD9\u4E00\u6761");
+        void reload();
+      });
+      box.onclick = (evt) => {
+        evt.stopPropagation();
+        toggle();
+      };
+      box.onkeydown = (evt) => {
+        if (evt.key === "Enter" || evt.key === " ") {
+          evt.preventDefault();
+          toggle();
+        }
+      };
+      const meta = it.meta || { body: it.text, priority: "", tags: [] };
+      row.createDiv({ cls: "cl-todo-text", text: meta.body || it.text });
+      if (meta.priority) {
+        const pr = row.createDiv({ cls: "cl-todo-pill pri-" + meta.priority, text: meta.priority });
+        pr.setAttribute("title", "\u4F18\u5148\u7EA7");
+      }
+      (meta.tags || []).forEach((tag) => {
+        row.createDiv({ cls: "cl-todo-pill tag-pill", text: tag });
+      });
+      const ops = row.createDiv({ cls: "cl-todo-ops" });
+      const editBtn = ops.createEl("button", { cls: "cl-todo-iact", attr: { "aria-label": "\u7F16\u8F91\u5F85\u529E" } });
+      setIcon(editBtn, "pencil");
+      const delBtn = ops.createEl("button", { cls: "cl-todo-iact", attr: { "aria-label": "\u5220\u9664\u5F85\u529E" } });
+      setIcon(delBtn, "x");
+      delBtn.onclick = (evt) => {
+        evt.stopPropagation();
+        void this.removeTodoItem(it).then((ok) => {
+          if (!ok) new Notice("\u5728\u5F85\u529E\u7B14\u8BB0\u91CC\u6CA1\u627E\u5230\u8FD9\u4E00\u6761");
+          void reload();
+        });
+      };
+      editBtn.onclick = (evt) => {
+        evt.stopPropagation();
+        if (row.querySelector(".cl-todo-editinput")) return;
+        const input = row.createEl("input", {
+          cls: "cl-todo-editinput",
+          attr: { type: "text", value: it.text }
+        });
+        input.value = it.text;
+        const commit = (save) => {
+          if (!input.isConnected) return;
+          const val = String(input.value || "").trim();
+          input.remove();
+          if (!save || !val || val === it.text) return;
+          void this.editTodoItem(it, val).then((ok) => {
+            if (!ok) new Notice("\u5728\u5F85\u529E\u7B14\u8BB0\u91CC\u6CA1\u627E\u5230\u8FD9\u4E00\u6761");
+            void reload();
+          });
+        };
+        input.onkeydown = (e) => {
+          e.stopPropagation();
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit(true);
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            commit(false);
+          }
+        };
+        input.onblur = () => commit(true);
+        input.focus();
+        input.select();
+      };
+    };
+    const draw = () => {
+      if (!listEl.isConnected) return;
+      const keep = listEl.scrollTop;
+      listEl.empty();
+      const allItems = [];
+      data.sections.forEach((sec) => sec.items.forEach((it) => allItems.push(it)));
+      const info = relabel(allItems);
+      drawSide(allItems, info);
+      let sections = data.sections.slice();
+      if (filter === "today") {
+        sections = sections.filter((sec) => sec.day === todoDayKey());
+      } else if (filter === "week") {
+        sections = sections.filter((sec) => sec.day >= weekStart);
+      } else if (filter === "all") {
+        sections = sections.map((sec) => Object.assign({}, sec, { items: sec.items.filter((it) => !it.done) })).filter((sec) => sec.items.length);
+      } else if (filter === "done") {
+        sections = sections.map((sec) => Object.assign({}, sec, { items: sec.items.filter((it) => it.done) })).filter((sec) => sec.items.length);
+      }
+      if (!sections.length) {
+        const empty = listEl.createDiv({ cls: "cl-todo-empty" });
+        const emptyIco = empty.createDiv({ cls: "cl-todo-empty-ico" });
+        setIcon(emptyIco, filter === "done" ? "check-circle" : "check-square");
+        empty.createDiv({ cls: "t", text: filter === "today" ? "\u4ECA\u5929\u8FD8\u6CA1\u6709\u5F85\u529E" : filter === "done" ? "\u8FD8\u6CA1\u6709\u5DF2\u5B8C\u6210" : "\u8FD9\u91CC\u6CA1\u6709\u5F85\u529E" });
+        empty.createDiv({ cls: "s", text: filter === "today" ? "\u5728\u4E0A\u65B9\u8F93\u5165\u6846\u91CC\u52A0\u4E00\u6761\uFF0C\u56DE\u8F66\u5C31\u5199\u8FDB\u4ECA\u5929\u3002" : "\u6362\u4E2A\u6807\u7B7E\u770B\u770B\u5427\u3002" });
+        listEl.scrollTop = keep;
+        return;
+      }
+      const todayKey = todoDayKey();
+      const yesterdayKey = dayInstance(-1);
+      sections.forEach((sec) => {
+        const key = sec.day;
+        const override = this._todoGroupOpen && Object.prototype.hasOwnProperty.call(this._todoGroupOpen, key) ? this._todoGroupOpen[key] : null;
+        let open = override === null ? !(filter === "today" && sec.day !== todayKey) : override;
+        const group = listEl.createDiv({ cls: "cl-todo-group" + (open ? "" : " is-collapsed") });
+        const gh = group.createDiv({ cls: "cl-todo-group-head" });
+        const chev = gh.createSpan({ cls: "cl-todo-gchev", text: open ? "\u25BE" : "\u25B8" });
+        gh.createSpan({
+          cls: "cl-todo-glabel",
+          text: sec.day === todayKey ? "\u4ECA\u5929" : sec.day === yesterdayKey ? "\u6628\u5929" : "\u66F4\u65E9"
+        });
+        const d = /* @__PURE__ */ new Date(sec.day + "T00:00:00");
+        const wd = ["\u65E5", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D"][d.getDay()];
+        gh.createSpan({ cls: "cl-todo-gdate", text: sec.day.slice(5) + " \u5468" + wd });
+        const openCount = sec.items.filter((it) => !it.done).length;
+        gh.createSpan({ cls: "cl-todo-gcount", text: sec.day === todayKey ? String(sec.items.length) : openCount + " \u672A\u5B8C\u6210" });
+        const items = group.createDiv({ cls: "cl-todo-group-items" });
+        sec.items.forEach((it) => makeItem(it, items));
+        gh.onclick = () => {
+          open = !open;
+          this._todoGroupOpen = this._todoGroupOpen || {};
+          this._todoGroupOpen[key] = open;
+          group.classList.toggle("is-collapsed", !open);
+          chev.setText(open ? "\u25BE" : "\u25B8");
+        };
+      });
+      listEl.scrollTop = keep;
+    };
+    const reload = () => this.loadTodoData().then((next) => {
+      data = next;
+      draw();
+    });
+    const legacy = Array.isArray(s.todos) ? s.todos.slice() : [];
+    if (legacy.length) {
+      s.todos = [];
+      void this.plugin.persistSettings();
+      void this.migrateLegacyTodos(legacy).then(reload);
+    } else {
+      void reload();
+    }
   }
   renderHomeTodos(container) {
     const settings = this.plugin.settings;
@@ -27963,6 +28401,36 @@ var NovalSettingTab = class extends PluginSettingTab {
         }
       })
     );
+    new Setting(containerEl).setName("\u5F85\u529E").setHeading();
+    const preview = containerEl.createEl("p", { cls: "cl-settings-hint" });
+    const renderTodoPreview = () => {
+      const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE);
+      const view = leaves.length && leaves[0].view;
+      const now = /* @__PURE__ */ new Date();
+      const day = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+      const path = view && typeof view.todoFilePath === "function" ? view.todoFilePath(day) : "";
+      preview.setText("\u5F53\u524D\u5199\u5165\uFF1A" + (path || "\uFF08\u6253\u5F00 Noval-S \u5DE5\u4F5C\u53F0\u540E\u663E\u793A\uFF09"));
+    };
+    new Setting(containerEl).setName("\u5F85\u529E\u7B14\u8BB0\u8DEF\u5F84").setDesc(
+      "\u5F85\u529E\u5199\u5165\u54EA\u4E2A\u6587\u4EF6\u3002\u7559\u7A7A\u5219\u4F7F\u7528 00-Inbox/\u5F85\u529E.md\uFF08\u6CA1\u6709 00-Inbox \u65F6\u653E\u5728\u5E93\u6839\u76EE\u5F55\uFF09\u3002\u6309\u5E74/\u6309\u6708\u6A21\u5F0F\u4E0B\u8FD9\u91CC\u586B\u76EE\u5F55\uFF0C\u5B9E\u9645\u6587\u4EF6\u5728\u5176\u4E0B\u7684\u5F85\u529E/ \u5B50\u76EE\u5F55\u91CC\u3002"
+    ).addText((text) => {
+      text.setPlaceholder("00-Inbox/\u5F85\u529E.md").setValue(this.plugin.settings.todoFile || "").onChange(async (value) => {
+        this.plugin.settings.todoFile = String(value || "").trim().replace(/^\/+|\/+$/g, "");
+        await this.plugin.persistSettings();
+        renderTodoPreview();
+      });
+    });
+    new Setting(containerEl).setName("\u5B58\u50A8\u6A21\u5F0F").setDesc(
+      "\u6240\u6709 = \u59CB\u7EC8\u5199\u5165\u4E00\u4E2A\u6587\u4EF6\uFF08\u73B0\u72B6\uFF09\uFF1B\u6309\u5E74 = \u6BCF\u5E74\u4E00\u4E2A YYYY.md\uFF1B\u6309\u6708 = \u6BCF\u6708\u4E00\u4E2A YYYY-MM.md\u3002"
+    ).addDropdown((dropdown) => {
+      dropdown.addOption("all", "\u6240\u6709\u5F85\u529E\u5199\u5165\u4E00\u4E2A\u6587\u4EF6").addOption("year", "\u6BCF\u5E74\u4E00\u4E2A\u6587\u4EF6").addOption("month", "\u6BCF\u6708\u4E00\u4E2A\u6587\u4EF6").setValue(this.plugin.settings.todoMode || "all").onChange(async (value) => {
+        this.plugin.settings.todoMode = value;
+        await this.plugin.persistSettings();
+        this.plugin.refreshAll && this.plugin.refreshAll();
+        renderTodoPreview();
+      });
+    });
+    renderTodoPreview();
     new Setting(containerEl).setName("\u6536\u4EF6\u7BB1").setHeading();
     new Setting(containerEl).setName("\u6536\u5F55\u8303\u56F4").setDesc("\u51B3\u5B9A\u6536\u4EF6\u7BB1\u663E\u793A\u54EA\u4E9B\u6587\u4EF6\u3002\u9ED8\u8BA4\u53EA\u663E\u793A\u5E93\u6839\u76EE\u5F55\u4E2D\u6563\u843D\u7684\u6587\u4EF6\u3002").addDropdown(
       (dropdown) => dropdown.addOption("root", "\u4EC5\u5E93\u6839\u76EE\u5F55\uFF08\u63A8\u8350\uFF09").addOption("unassigned", "\u65E7\u7248\u672A\u5F52\u5C5E\u7B14\u8BB0\uFF08\u517C\u5BB9\uFF09").addOption("all", "\u5168\u5E93\u6240\u6709\u6587\u4EF6\uFF08\u8C28\u614E\uFF09").setValue(this.plugin.settings.inboxPolicy || "root").onChange(async (value) => {
@@ -28694,6 +29162,8 @@ module.exports = class NovalPlugin extends Plugin {
     data.hiddenModuleFolders = this.settings.hiddenModuleFolders || [];
     data.todos = Array.isArray(this.settings.todos) ? this.settings.todos : [];
     data.todoFoldDone = this.settings.todoFoldDone !== false;
+    data.todoFile = String(this.settings.todoFile || "");
+    data.todoMode = this.settings.todoMode || "all";
     await this.writeHostData();
   }
   async saveSettings() {
