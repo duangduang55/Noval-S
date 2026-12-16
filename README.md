@@ -3,7 +3,7 @@
 > 一个插件，四样东西：**工作台模块视图**、**数据库入口**、**速记卡片**、**画布集**。启用这一个就够了。
 
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.13.0%2B-7c6df2)](https://obsidian.md)
-[![Version](https://img.shields.io/badge/version-0.9.19-blue)](https://github.com/duangduang55/Noval-S/releases)
+[![Version](https://img.shields.io/badge/version-0.9.20-blue)](https://github.com/duangduang55/Noval-S/releases)
 [![Desktop only](https://img.shields.io/badge/platform-desktop-lightgrey)](#)
 
 ## 界面预览
@@ -70,6 +70,9 @@
 需要从源码手动安装的话，到 [Releases](https://github.com/duangduang55/Noval-S/releases) 下载最新版的 `main.js`、`manifest.json`、`styles.css`，放进库目录下的 `.obsidian/plugins/noval-s/`，再到设置里刷新并启用。
 
 ## 更新日志
+
+### 0.9.20
+- 点开 md / .base 笔记时，现在可以直接在 Noval-S 右侧主体里内联预览，不再新开 Obsidian 标签页。预览顶部有「返回」和「在新标签页打开」按钮。设置 → 常规里可以关闭该行为（`内联预览笔记`）。
 
 ### 0.9.19
 - 导航一级目录与「模块脉搏」的统计数字现在只统计内容文件（md、noval、base、canvas、excalidraw）；模块下子文件夹的徽标数量仍统计所有文件。模块页展示不受影响。

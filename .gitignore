@@ -1,6 +1,9 @@
 # old local backups (not part of the plugin)
 backup/
 
+# 一次性本地原型/实验文件，不进仓库
+prototypes/
+
 # 本地临时备份 / 工作副本：绝不进仓库（以前误用 git add -A 带进来过）
 _backup*/
 _work/

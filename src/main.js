@@ -8,7 +8,8 @@ var {
   Menu,
   debounce,
   setIcon,
-  addIcon
+  addIcon,
+  MarkdownRenderer
 } = require("obsidian");
 var NovalBundle = require("../vendor/noval-notes-core.js");
 var NovalBoardBundle = require("../vendor/noval-board-core.js");
@@ -640,6 +641,8 @@ var DEFAULT_SETTINGS = {
   navCollapsed: false,
   // 上次退出时卡片笔记右侧栏是否开着，用于重启后恢复
   novalSidebarOpen: false,
+  // 点开 md / .base 笔记时，直接在 Noval-S 右侧主体内预览（而不是新开 Obsidian 标签页）
+  inlinePreview: true,
   // 用户点过“忽略”的未知 module 值，避免同一提示反复出现
   ignoredModuleValues: [],
   // 收件箱策略：root = 只收库根目录里散落的文件；unassigned / all 作为后续扩展接口
@@ -2886,7 +2889,47 @@ var NovalView = class extends ItemView {
   }
   openFile(file) {
     if (!file) return;
+    const ext = String(file.extension || "").toLowerCase();
+    const inline = this.plugin.settings && this.plugin.settings.inlinePreview !== false;
+    if (inline && (ext === "md" || ext === BASE_EXT)) {
+      this._previewFile = file;
+      this.render();
+      return;
+    }
     this.app.workspace.getLeaf("tab").openFile(file);
+  }
+  /** 关闭内联预览，回到之前的模块页 */
+  closePreview() {
+    this._previewFile = null;
+    this.render();
+  }
+  /** 在右侧主体里内联渲染 md / .base 笔记 */
+  async renderPreview(el, file) {
+    el.addClass("cl-preview");
+    const head = el.createDiv({ cls: "cl-preview-head" });
+    const back = head.createDiv({ cls: "cl-preview-back", attr: { role: "button", tabindex: "0" } });
+    setIcon(back, "arrow-left");
+    back.setAttribute("aria-label", "\u8FD4\u56DE");
+    back.onclick = () => this.closePreview();
+    head.createDiv({ cls: "cl-preview-title", text: file.basename || file.name });
+    const openTab = head.createDiv({ cls: "cl-preview-opentab", attr: { role: "button", tabindex: "0" } });
+    setIcon(openTab, "external-link");
+    openTab.setAttribute("aria-label", "\u5728\u65B0\u6807\u7B7E\u9875\u6253\u5F00");
+    openTab.onclick = () => this.app.workspace.getLeaf("tab").openFile(file);
+    const body = el.createDiv({ cls: "cl-preview-body markdown-rendered" });
+    const ext = String(file.extension || "").toLowerCase();
+    try {
+      if (ext === BASE_EXT) {
+        await MarkdownRenderer.render(this.app, `![[${file.path}]]`, body, file.path, this);
+      } else {
+        const raw = await this.app.vault.read(file);
+        await MarkdownRenderer.render(this.app, stripNoteBody(raw), body, file.path, this);
+      }
+    } catch (err) {
+      body.empty();
+      const msg = err && err.message ? err.message : String(err);
+      body.createDiv({ cls: "cl-preview-error", text: "\u9884\u89C8\u5931\u8D25\uFF1A" + msg });
+    }
   }
   /* 删除模块 = Obsidian 删除文件夹：
    * 整个文件夹连同子文件夹、子模块、笔记与附件一起，按仓库「删除文件」的设置处理
@@ -3678,6 +3721,7 @@ var NovalView = class extends ItemView {
     this.refreshModulePage();
   }
   go(id) {
+    this._previewFile = null;
     if (this.active === "canvas" && id !== "canvas") this.destroyGallery();
     if (this.active === "notes" && id !== "notes") this.destroyNotes();
     const mod = this.moduleById(id);
@@ -3930,7 +3974,9 @@ var NovalView = class extends ItemView {
     setIcon(restore, "chevrons-right");
     restore.onclick = () => this.setNavCollapsed(false);
     const scroll = main.createDiv({ cls: "cl-scroll" });
-    if (this.active === "inbox") {
+    if (this._previewFile) {
+      this.renderPreview(scroll, this._previewFile);
+    } else if (this.active === "inbox") {
       this.renderInbox(scroll);
     } else if (this.active === "canvas") {
       this.renderCanvas(scroll);
@@ -6759,6 +6805,13 @@ var NovalSettingTab = class extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     new Setting(containerEl).setName("\u5E38\u89C4").setHeading();
+    new Setting(containerEl)
+      .setName("\u5185\u8054\u9884\u89C8\u7B14\u8BB0")
+      .setDesc("\u5F00\u542F\u540E\uFF0C\u70B9\u5F00 md / .base \u7B14\u8BB0\u65F6\u76F4\u63A5\u5728 Noval-S \u53F3\u4FA7\u4E3B\u4F53\u91CC\u9884\u89C8\uFF1B\u5173\u95ED\u5219\u4ECD\u65B0\u5F00 Obsidian \u6807\u7B7E\u9875\u3002")
+      .addToggle((toggle) => toggle.setValue(!!this.plugin.settings.inlinePreview).onChange(async (value) => {
+        this.plugin.settings.inlinePreview = !!value;
+        await this.plugin.persistSettings();
+      }));
     new Setting(containerEl).setName("\u5DE5\u4F5C\u53F0\u540D\u79F0").setDesc("\u663E\u793A\u5728\u5DE6\u4FA7\u5BFC\u822A\u9876\u90E8\u7684\u540D\u79F0\u3002\u7559\u7A7A\u5219\u4F7F\u7528\u300C\u4E2A\u4EBA\u5DE5\u4F5C\u53F0\u300D\u3002").addText(
       (text) => text.setPlaceholder("\u4E2A\u4EBA\u5DE5\u4F5C\u53F0").setValue(this.plugin.settings.workspaceName || "").onChange(async (value) => {
         this.plugin.settings.workspaceName = value.trim() || "\u4E2A\u4EBA\u5DE5\u4F5C\u53F0";
@@ -7565,6 +7618,7 @@ module.exports = class NovalPlugin extends Plugin {
     data.workspaceName = this.settings.workspaceName;
     data.navCollapsed = !!this.settings.navCollapsed;
     data.novalSidebarOpen = !!this.settings.novalSidebarOpen;
+    data.inlinePreview = !!this.settings.inlinePreview;
     data.ignoredModuleValues = this.settings.ignoredModuleValues || [];
     data.inboxAssigned = this.settings.inboxAssigned || {};
     data.inboxPolicy = this.settings.inboxPolicy || "root";
