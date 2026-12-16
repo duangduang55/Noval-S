@@ -939,6 +939,7 @@ function anchorMenuBelow(menu, anchor) {
   }
 }
 var MODULE_ICONS = [
+  /* 原有 16 个（保留，确保已保存模块的图标不失效） */
   "file-text",
   "graduation-cap",
   "book-open",
@@ -954,15 +955,73 @@ var MODULE_ICONS = [
   "dumbbell",
   "home",
   "map",
-  "coffee"
+  "coffee",
+  /* 文档 / 笔记 */
+  "notebook-pen",
+  "book-marked",
+  "file-code",
+  "clipboard-list",
+  "list-checks",
+  "sticky-note",
+  "scroll-text",
+  "folder-open",
+  /* 时间 / 计划 */
+  "calendar-days",
+  "calendar-check",
+  "alarm-clock",
+  "flag-triangle-right",
+  /* 数据 / 图表 */
+  "chart-column",
+  "chart-line",
+  "chart-pie",
+  "code-2",
+  "git-branch",
+  "brain-circuit",
+  /* 创意 / 表达 */
+  "mic-2",
+  "image-plus",
+  "smile-plus",
+  "thumbs-up",
+  /* 商业 / 生活 */
+  "building-2",
+  "map-pin",
+  "shopping-bag",
+  "credit-card",
+  "hard-drive",
+  /* 人物 / 协作 */
+  "user-round",
+  "users-round",
+  "id-card",
+  "message-circle",
+  "at-sign",
+  "link-2",
+  /* 系统 / 其他 */
+  "layout-grid",
+  "sliders-horizontal",
+  "shield-check",
+  "test-tube",
+  "tree-pine",
+  "refresh-cw"
 ];
 var MODULE_COLORS = [
+  /* 原有 6 个（保留） */
   "#7c6df2",
   "#3f9c6d",
   "#d9834a",
   "#3f7fd1",
   "#c2568a",
-  "#8a6d3b"
+  "#8a6d3b",
+  /* 新增 10 个 */
+  "#e05252",
+  "#d6a027",
+  "#2fa8a0",
+  "#7b5cd6",
+  "#4a6fa5",
+  "#8fae3f",
+  "#c05fb0",
+  "#59606b",
+  "#b5651d",
+  "#3d8b8b"
 ];
 async function ensureVaultFolder(app, path) {
   const parts = String(path || "").split("/").filter(Boolean);

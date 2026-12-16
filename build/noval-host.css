@@ -1794,6 +1794,9 @@ body.theme-dark {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  max-height: 132px;
+  overflow-y: auto;
+  padding: 2px;
 }
 
 .cl-modaleditor .cl-iconpick-item {
@@ -1820,6 +1823,7 @@ body.theme-dark {
 
 .cl-modaleditor .cl-colorpick {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
