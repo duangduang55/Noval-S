@@ -22154,6 +22154,68 @@ function todoParseMeta(text) {
   }).replace(/\s+/g, " ").trim();
   return { body, priority, tags };
 }
+function todoShiftDay(day, n) {
+  const d = /* @__PURE__ */ new Date(String(day) + "T00:00:00");
+  if (isNaN(d.getTime())) return day;
+  d.setDate(d.getDate() + Number(n || 0));
+  return todoDayKey(d);
+}
+function todoMoveLine(text, fromDay, target, toDay) {
+  const removed = todoRemoveLine(text, fromDay, target);
+  if (removed == null) return null;
+  return todoAddLine(removed, toDay, target.text, !!target.done);
+}
+var TodoDateModal = class extends Modal {
+  constructor(app, options) {
+    super(app);
+    this.options = options || {};
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass("cl-modaleditor");
+    contentEl.createEl("h2", { text: this.options.title || "\u63A8\u8FDF\u5230\u2026" });
+    if (this.options.hint) contentEl.createDiv({ cls: "cl-modal-hint", text: this.options.hint });
+    const input = contentEl.createEl("input", {
+      cls: "cl-modalfilter",
+      attr: { type: "date", value: this.options.value || todoDayKey() }
+    });
+    const foot = contentEl.createDiv({ cls: "cl-modalfoot" });
+    const cancel = foot.createEl("button", { cls: "cl-btn", text: "\u53D6\u6D88" });
+    cancel.onclick = () => this.close();
+    const ok = foot.createEl("button", { cls: "cl-btn cl-btn-accent", text: "\u63A8\u8FDF" });
+    const confirm = () => {
+      const day = String(input.value || "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+        new Notice("\u8BF7\u9009\u62E9\u6709\u6548\u65E5\u671F");
+        return;
+      }
+      this.close();
+      if (this.options.onSubmit) this.options.onSubmit(day);
+    };
+    ok.onclick = confirm;
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        confirm();
+      }
+    });
+    const quick = contentEl.createDiv({ cls: "cl-todo-datequick" });
+    const presets = [["\u660E\u5929", 1], ["\u540E\u5929", 2], ["\u4E0B\u5468", 7]];
+    presets.forEach((preset) => {
+      const label = preset[0];
+      const n = preset[1];
+      const b = quick.createEl("button", { cls: "cl-btn", text: label });
+      b.onclick = () => {
+        this.close();
+        if (this.options.onSubmit) this.options.onSubmit(todoShiftDay(this.options.fromDay || todoDayKey(), n));
+      };
+    });
+    window.setTimeout(() => input.focus(), 0);
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
 var RenameFileModal = class extends Modal {
   constructor(app, initial, onSubmit, heading) {
     super(app);
@@ -26500,15 +26562,15 @@ var NovalView = class extends ItemView {
     }
     await this.app.vault.modify(file, body);
   }
-  async addTodoItem(content, day) {
+  async addTodoItem(content, day, done) {
     day = day || todoDayKey();
     const path = this.todoFilePath(day);
     const doc = await this.readTodoDoc(path);
     if (!doc.exists) {
-      await this.saveTodoBody(todoAddLine("", day, content), path);
+      await this.saveTodoBody(todoAddLine("", day, content, done), path);
       return;
     }
-    const ok = await this.writeTodoDoc((data) => todoAddLine(data, day, content), path);
+    const ok = await this.writeTodoDoc((data) => todoAddLine(data, day, content, done), path);
     if (!ok) new Notice("\u6CA1\u627E\u5230\u300C" + day + "\u300D\u8FD9\u4E00\u8282\uFF0C\u8BF7\u68C0\u67E5 " + path);
   }
   async toggleTodoItem(item) {
@@ -26522,6 +26584,21 @@ var NovalView = class extends ItemView {
   async editTodoItem(item, newText) {
     const snap = { line: item.line, text: item.text, done: item.done };
     return this.writeTodoDoc((data) => todoEditLine(data, item.day, snap, newText), item.path);
+  }
+  /* 推迟待办：同一文件内把条目搬到目标日期节；目标节不存在会自动新建。
+     mode="all" 时所有日期都在一个文件里；year/month 模式下跨文件则需要移动。 */
+  async postponeTodoItem(item, toDay) {
+    const snap = { line: item.line, text: item.text, done: item.done };
+    const fromDay = item.day;
+    const fromPath = item.path;
+    const toPath = this.todoFilePath(toDay);
+    if (fromPath === toPath) {
+      return this.writeTodoDoc((data) => todoMoveLine(data, fromDay, snap, toDay), fromPath);
+    }
+    const removed = await this.writeTodoDoc((data) => todoRemoveLine(data, fromDay, snap), fromPath);
+    if (!removed) return false;
+    await this.addTodoItem(snap.text, toDay, snap.done);
+    return true;
   }
   async openTodoNote(path) {
     path = path || this.todoFilePath();
@@ -26741,10 +26818,45 @@ var NovalView = class extends ItemView {
         row.createDiv({ cls: "cl-todo-pill tag-pill", text: tag });
       });
       const ops = row.createDiv({ cls: "cl-todo-ops" });
+      const postponeBtn = ops.createEl("button", { cls: "cl-todo-iact", attr: { "aria-label": "\u63A8\u8FDF\u5F85\u529E", title: "\u63A8\u8FDF\u5230\u660E\u5929\uFF08\u53F3\u952E\u9009\u62E9\u65E5\u671F\uFF09" } });
+      setIcon(postponeBtn, "calendar-clock");
       const editBtn = ops.createEl("button", { cls: "cl-todo-iact", attr: { "aria-label": "\u7F16\u8F91\u5F85\u529E" } });
       setIcon(editBtn, "pencil");
       const delBtn = ops.createEl("button", { cls: "cl-todo-iact", attr: { "aria-label": "\u5220\u9664\u5F85\u529E" } });
       setIcon(delBtn, "x");
+      const applyPostpone = (toDay) => {
+        if (!toDay || toDay === it.day) return;
+        void this.postponeTodoItem(it, toDay).then((ok) => {
+          if (!ok) new Notice("\u5728\u5F85\u529E\u7B14\u8BB0\u91CC\u6CA1\u627E\u5230\u8FD9\u4E00\u6761");
+          else new Notice("\u5DF2\u63A8\u8FDF\u5230 " + toDay);
+          void reload();
+        });
+      };
+      postponeBtn.onclick = (evt) => {
+        evt.stopPropagation();
+        if (evt.shiftKey) {
+          new TodoDateModal(this.app, {
+            title: "\u63A8\u8FDF\u5230\u2026",
+            hint: "\u5F53\u524D\u65E5\u671F\uFF1A" + it.day,
+            value: todoShiftDay(it.day, 1),
+            fromDay: it.day,
+            onSubmit: applyPostpone
+          }).open();
+        } else {
+          applyPostpone(todoShiftDay(it.day, 1));
+        }
+      };
+      postponeBtn.oncontextmenu = (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        new TodoDateModal(this.app, {
+          title: "\u63A8\u8FDF\u5230\u2026",
+          hint: "\u5F53\u524D\u65E5\u671F\uFF1A" + it.day,
+          value: todoShiftDay(it.day, 1),
+          fromDay: it.day,
+          onSubmit: applyPostpone
+        }).open();
+      };
       delBtn.onclick = (evt) => {
         evt.stopPropagation();
         void this.removeTodoItem(it).then((ok) => {
@@ -26755,15 +26867,17 @@ var NovalView = class extends ItemView {
       editBtn.onclick = (evt) => {
         evt.stopPropagation();
         if (row.querySelector(".cl-todo-editinput")) return;
+        row.addClass("is-editing");
         const input = row.createEl("input", {
           cls: "cl-todo-editinput",
-          attr: { type: "text", value: it.text }
+          attr: { type: "text" }
         });
         input.value = it.text;
         const commit = (save) => {
           if (!input.isConnected) return;
           const val = String(input.value || "").trim();
           input.remove();
+          row.removeClass("is-editing");
           if (!save || !val || val === it.text) return;
           void this.editTodoItem(it, val).then((ok) => {
             if (!ok) new Notice("\u5728\u5F85\u529E\u7B14\u8BB0\u91CC\u6CA1\u627E\u5230\u8FD9\u4E00\u6761");

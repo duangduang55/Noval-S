@@ -7268,12 +7268,22 @@ body.theme-light .noval-view .cl-hm-todoico { background: rgba(95, 138, 74, 0.12
 .noval-view .cl-todo-pill.pri-中, .noval-view .cl-todo-pill.pri-medium { background: #faf3e6; color: #c99a4b; }
 .noval-view .cl-todo-pill.pri-低, .noval-view .cl-todo-pill.pri-low { background: rgba(95,138,74,.13); color: #5f8a4a; }
 .noval-view .cl-todo-pill.tag-pill { background: rgba(95,138,74,.1); color: #5f8a4a; }
-.noval-view .cl-todo-ops { display: flex; gap: 2px; opacity: 0; flex: 0 0 auto; }
-.noval-view .cl-todo-item:hover .cl-todo-ops { opacity: 1; }
-.noval-view .cl-todo-iact { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--text-faint); cursor: pointer; }
+.noval-view .cl-todo-ops { display: flex; gap: 2px; flex: 0 0 auto; opacity: .55; transition: opacity .15s; }
+.noval-view .cl-todo-item:hover .cl-todo-ops,
+.noval-view .cl-todo-item:focus-within .cl-todo-ops { opacity: 1; }
+.noval-view .cl-todo-iact { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
 .noval-view .cl-todo-iact:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
 .noval-view .cl-todo-iact .svg-icon { width: 14px; height: 14px; }
 .noval-view .cl-todo-editinput { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid #5f8a4a; border-radius: 6px; background: var(--background-primary); color: var(--text-normal); font-size: 13px; font-family: inherit; outline: none; }
+/* 编辑态：输入框独占整行，隐藏正文/标签/操作按钮，避免挤出布局 */
+.noval-view .cl-todo-item.is-editing { flex-wrap: wrap; }
+.noval-view .cl-todo-item.is-editing .cl-todo-text,
+.noval-view .cl-todo-item.is-editing .cl-todo-pill,
+.noval-view .cl-todo-item.is-editing .cl-todo-ops { display: none; }
+.noval-view .cl-todo-item.is-editing .cl-todo-editinput { flex: 1 1 100%; }
+/* 推迟日期选择弹窗 */
+.noval-view .cl-todo-datequick { display: flex; gap: 8px; margin-top: 12px; }
+.noval-view .cl-todo-datequick .cl-btn { flex: 1; padding: 6px 8px; font-size: 12px; }
 
 /* 侧栏卡片 */
 .noval-view .cl-todo-sidecard { padding: 18px; border: 1px solid var(--background-modifier-border); border-radius: 14px; background: var(--background-primary); }
@@ -7307,7 +7317,6 @@ body.theme-light .noval-view .cl-hm-todoico { background: rgba(95, 138, 74, 0.12
   .noval-view .cl-todo-sidecard { flex: 1 1 160px; }
   .noval-view .cl-todo-head { flex-wrap: wrap; }
 }
-
 
 
 /* ==================== noval-notes.css ==================== */
