@@ -1056,6 +1056,8 @@ body.theme-dark {
 }
 
 /* ---------------- 设置页 ---------------- */
+/* 条件隐藏的设置项（如收录范围=自定义路径时才显示的路径输入框） */
+.setting-item.cl-hidden { display: none; }
 .cl-settings-hint {
   font-size: 12px;
   color: var(--text-muted);
@@ -7488,6 +7490,137 @@ body.theme-light .noval-view .cl-nav {
 .theme-dark .noval-view .cl-main,
 .theme-dark .noval-view .cl-app.is-nav-collapsed .cl-main {
   background: var(--nv-pane);
+}
+
+/* =====================================================================
+   背景色统一（2026-12-17）：整个插件外壳只用一种颜色 —— Obsidian 左栏
+   （文件侧边栏）的背景色。
+
+   取色：左栏真实底色并非通用的 --background-secondary（Stillpaper 里那是
+   --desk 灰绿 #e6e9e1），而是主题给 .workspace-split.mod-left-split 刷的
+   var(--paper) = --background-primary = #fbfcf8。这里 CSS 默认退回
+   --background-primary（未等 JS 就绪时也正确）；加载后由 main.js 的
+   syncSidebarColor() 读取左栏 computed background-color 写入 --nv-sidebar，
+   这样换任何主题都能精确跟随。
+
+   做法：先把左栏色存成 --nv-sidebar（此时还没有被下面 .cl-app 的自定义属性
+   重映射污染），再把 .cl-app / .cl-main 上那一整套表面变量
+   （canvas/pane/pane-2/card）全部指向它，并直接给外壳各结构元素刷成同一色。
+   卡片/按钮的半透明强调色、hover、边框保持不变，只有“底色”统一。写在文件
+   末尾，靠顺序压过前面所有同特异性的旧规则。
+   ===================================================================== */
+body {
+  --nv-sidebar: var(--background-primary, #fbfcf8);
+}
+
+/* 深色主题的派生色原本是 color-mix 出来的多档灰，这里也并成同一色；
+   并重申带主题限定的高特异性变量覆盖，压过 46/6348 行的旧重映射规则。 */
+body.theme-dark {
+  --nv-dark-base: var(--nv-sidebar);
+  --nv-dark-canvas: var(--nv-sidebar);
+  --nv-dark-pane: var(--nv-sidebar);
+  --nv-dark-card: var(--nv-sidebar);
+  --nv-dark-hover: var(--nv-sidebar);
+  --nv-dark-hover-soft: var(--nv-sidebar);
+}
+
+.theme-dark .noval-view .cl-app,
+body.theme-light .noval-view .cl-app {
+  --nv-canvas: var(--nv-sidebar);
+  --nv-pane: var(--nv-sidebar);
+  --nv-pane-2: var(--nv-sidebar);
+  --nv-card: var(--nv-sidebar);
+  --background-primary: var(--nv-sidebar);
+  --background-primary-alt: var(--nv-sidebar);
+  --background-secondary: var(--nv-sidebar);
+  --background-secondary-alt: var(--nv-sidebar);
+}
+
+.theme-dark .noval-view .cl-main,
+body.theme-light .noval-view .cl-main {
+  --nv-canvas: var(--nv-sidebar);
+  --nv-pane: var(--nv-sidebar);
+  --nv-pane-2: var(--nv-sidebar);
+  --nv-card: var(--nv-sidebar);
+}
+
+.noval-view .cl-app {
+  --nv-canvas: var(--nv-sidebar);
+  --nv-pane: var(--nv-sidebar);
+  --nv-pane-2: var(--nv-sidebar);
+  --nv-card: var(--nv-sidebar);
+  --background-primary: var(--nv-sidebar);
+  --background-primary-alt: var(--nv-sidebar);
+  --background-secondary: var(--nv-sidebar);
+  --background-secondary-alt: var(--nv-sidebar);
+  background: var(--nv-sidebar);
+}
+
+.noval-view .cl-main {
+  --nv-canvas: var(--nv-sidebar);
+  --nv-pane: var(--nv-sidebar);
+  --nv-pane-2: var(--nv-sidebar);
+  --nv-card: var(--nv-sidebar);
+  background: var(--nv-sidebar) !important;
+}
+
+.noval-view .cl-app.is-nav-collapsed .cl-main {
+  background: var(--nv-sidebar) !important;
+}
+
+.noval-view .cl-nav,
+body.theme-light .noval-view .cl-nav,
+.theme-dark .noval-view .cl-nav {
+  background: var(--nv-sidebar) !important;
+}
+
+.noval-view .cl-nav::before,
+body.theme-light .noval-view .cl-nav::before,
+.theme-dark .noval-view .cl-nav::before {
+  background: var(--nv-sidebar);
+  border-color: var(--nv-line);
+  box-shadow: none;
+}
+
+.noval-view .cl-main .cl-scroll:not(.cl-scroll-canvas) {
+  background: var(--nv-sidebar);
+}
+
+/* 白板页：画布底和标签头也并入同一色（仍保留原有点阵） */
+.noval-board-leaf,
+.noval-board-leaf .view-header,
+.noval-board-leaf .view-header-title-container,
+.noval-board-leaf .view-header-nav-buttons,
+.noval-board-leaf .view-content,
+.noval-view .noval-board {
+  --noval-board-bg: var(--nv-sidebar);
+  --noval-bg: var(--nv-sidebar);
+  background-color: var(--nv-sidebar) !important;
+}
+.theme-dark .noval-board-leaf,
+body.theme-light .noval-board-leaf {
+  --noval-board-bg: var(--nv-sidebar);
+}
+.noval-board {
+  --noval-bg: var(--nv-sidebar);
+  background-color: var(--nv-sidebar) !important;
+}
+
+/* =====================================================================
+   首页去掉渐变（2026-12-17）：原本首页有一层 .cl-hm-aurora 极光（三个
+   blur(90px) 彩色圆晕，a1/a2 压在顶部），加上首页自己独立的底色，造成
+   右侧主体“上深下浅”，和左栏割裂。这里直接隐藏极光层，并把首页底色并入
+   --nv-sidebar，让右侧主体与左栏成为一整块同色。卡片内部极淡的白色玻璃
+   高光保留（不影响整体观感），只去掉大面积的底色渐变。
+   写在文件末尾，靠顺序 + !important 压过前面所有旧规则。
+   ===================================================================== */
+.noval-view .cl-hm-aurora {
+  display: none !important;
+}
+.noval-view .cl-hm-scroll,
+body.theme-light .noval-view .cl-hm-scroll,
+body.theme-dark .noval-view .cl-hm-scroll {
+  background: var(--nv-sidebar) !important;
 }
 
 

@@ -22608,6 +22608,8 @@ var DEFAULT_SETTINGS = {
   ignoredModuleValues: [],
   // 收件箱策略：root = 只收库根目录里散落的文件；unassigned / all 作为后续扩展接口
   inboxPolicy: "root",
+  // 自定义收录路径（相对库根目录，每行一个文件夹）；仅当 inboxPolicy === "custom" 时生效
+  inboxCustomPath: "",
   // 已从导航删除、但文件仍保留在磁盘上的文件夹模块
   hiddenModuleFolders: [],
   // 素材归属表：路径 -> 模块 id。
@@ -24713,10 +24715,15 @@ var NovalView = class extends ItemView {
    *   root       —— 默认。只收库根目录下散落的文件（不在任何文件夹里的）；
    *   unassigned —— 旧口径：按 frontmatter module 是否已归属来判断；
    *   all        —— 全库文件。
+   *   custom     —— 只收用户指定文件夹（含子文件夹）里的文件。
    * 后续要改规则，只改 inboxPolicy 的返回值和对应分支即可。 */
   inboxPolicy() {
     const value = String(this.plugin.settings.inboxPolicy || "").toLowerCase();
-    return value === "unassigned" || value === "all" ? value : "root";
+    return value === "unassigned" || value === "all" || value === "custom" ? value : "root";
+  }
+  // 自定义收录路径：一行一个，归一化后返回（去掉首尾空格与两端斜杠）
+  customInboxPaths() {
+    return String(this.plugin.settings.inboxCustomPath || "").split(/[\n,，]/).map((s) => s.trim().replace(/^\/+|\/+$/g, "")).filter(Boolean);
   }
   // 库根目录文件：路径里没有 "/"（也就是不在任何文件夹里）
   rootFiles() {
@@ -24739,6 +24746,14 @@ var NovalView = class extends ItemView {
     }
     if (policy === "all") {
       return this.app.vault.getFiles().filter((file) => this.isInboxFile(file)).sort((a, b) => b.stat.mtime - a.stat.mtime);
+    }
+    if (policy === "custom") {
+      const paths = this.customInboxPaths();
+      if (!paths.length) return [];
+      return this.app.vault.getFiles().filter((file) => {
+        const p = String(file.path || "");
+        return paths.some((dir) => p === dir || p.startsWith(dir + "/")) && this.isInboxFile(file);
+      }).sort((a, b) => b.stat.mtime - a.stat.mtime);
     }
     const md = this.vaultFiles();
     const known = /* @__PURE__ */ new Set();
@@ -27588,9 +27603,9 @@ var NovalView = class extends ItemView {
     });
     const list = page.createDiv({ cls: "cl-inbox-list" });
     const foot = page.createDiv({ cls: "cl-inbox-foot" });
-    foot.createSpan({
-      text: this.inboxPolicy() === "root" ? "\u5E93\u6839\u76EE\u5F55 " + this.rootFiles().length + " \u4E2A\u6587\u4EF6 \xB7 \u6587\u4EF6\u5939\u5185\u7684\u6587\u4EF6\u4E0D\u8FDB\u5165\u6536\u4EF6\u7BB1" : "\u5168\u5E93\u626B\u63CF " + (this.vaultFiles().length + this.vaultAttachments().length) + " \u4E2A\u6587\u4EF6"
-    });
+    const policy = this.inboxPolicy();
+    const scopeText = policy === "root" ? "\u5E93\u6839\u76EE\u5F55 " + this.rootFiles().length + " \u4E2A\u6587\u4EF6 \xB7 \u6587\u4EF6\u5939\u5185\u7684\u6587\u4EF6\u4E0D\u8FDB\u5165\u6536\u4EF6\u7BB1" : policy === "custom" ? "\u81EA\u5B9A\u4E49\u8DEF\u5F84 " + (this.customInboxPaths().join("\u3001") || "\u672A\u8BBE\u7F6E") + " \xB7 \u5305\u542B\u5176\u5B50\u6587\u4EF6\u5939" : "\u5168\u5E93\u626B\u63CF " + (this.vaultFiles().length + this.vaultAttachments().length) + " \u4E2A\u6587\u4EF6";
+    foot.createSpan({ text: scopeText });
     foot.createSpan({
       cls: "cl-inbox-footright",
       text: "\u5171 " + files.length + " \u6761\u5F85\u5904\u7406"
@@ -28713,12 +28728,23 @@ var NovalSettingTab = class extends PluginSettingTab {
     });
     renderTodoPreview();
     new Setting(containerEl).setName("\u6536\u4EF6\u7BB1").setHeading();
+    let customPathSetting = null;
     new Setting(containerEl).setName("\u6536\u5F55\u8303\u56F4").setDesc("\u51B3\u5B9A\u6536\u4EF6\u7BB1\u663E\u793A\u54EA\u4E9B\u6587\u4EF6\u3002\u9ED8\u8BA4\u53EA\u663E\u793A\u5E93\u6839\u76EE\u5F55\u4E2D\u6563\u843D\u7684\u6587\u4EF6\u3002").addDropdown(
-      (dropdown) => dropdown.addOption("root", "\u4EC5\u5E93\u6839\u76EE\u5F55\uFF08\u63A8\u8350\uFF09").addOption("unassigned", "\u65E7\u7248\u672A\u5F52\u5C5E\u7B14\u8BB0\uFF08\u517C\u5BB9\uFF09").addOption("all", "\u5168\u5E93\u6240\u6709\u6587\u4EF6\uFF08\u8C28\u614E\uFF09").setValue(this.plugin.settings.inboxPolicy || "root").onChange(async (value) => {
+      (dropdown) => dropdown.addOption("root", "\u4EC5\u5E93\u6839\u76EE\u5F55\uFF08\u63A8\u8350\uFF09").addOption("custom", "\u81EA\u5B9A\u4E49\u8DEF\u5F84").addOption("unassigned", "\u65E7\u7248\u672A\u5F52\u5C5E\u7B14\u8BB0\uFF08\u517C\u5BB9\uFF09").addOption("all", "\u5168\u5E93\u6240\u6709\u6587\u4EF6\uFF08\u8C28\u614E\uFF09").setValue(this.plugin.settings.inboxPolicy || "root").onChange(async (value) => {
         this.plugin.settings.inboxPolicy = value;
         await this.plugin.saveSettings();
+        if (customPathSetting) customPathSetting.settingEl.toggleClass("cl-hidden", value !== "custom");
       })
     );
+    customPathSetting = new Setting(containerEl).setName("\u81EA\u5B9A\u4E49\u6536\u5F55\u8DEF\u5F84").setDesc(
+      "\u53EA\u6536\u8FD9\u4E9B\u6587\u4EF6\u5939\u91CC\u7684\u6587\u4EF6\uFF08\u542B\u5176\u5B50\u6587\u4EF6\u5939\uFF09\u3002\u8DEF\u5F84\u76F8\u5BF9\u4E8E\u5E93\u6839\u76EE\u5F55\uFF0C\u591A\u4E2A\u8DEF\u5F84\u6BCF\u884C\u4E00\u4E2A\uFF0C\u4F8B\u5982\u300C00-Inbox\u300D\u3001\u300C01-\u5F85\u5904\u7406/\u91C7\u96C6\u7BB1\u300D\u3002"
+    ).addTextArea((text) => {
+      text.setPlaceholder("00-Inbox").setValue(this.plugin.settings.inboxCustomPath || "").onChange(async (value) => {
+        this.plugin.settings.inboxCustomPath = String(value || "");
+        await this.plugin.saveSettings();
+      });
+    });
+    customPathSetting.settingEl.toggleClass("cl-hidden", (this.plugin.settings.inboxPolicy || "root") !== "custom");
     containerEl.createEl("p", {
       cls: "cl-settings-hint",
       text: "\u6587\u4EF6\u79FB\u5165\u6A21\u5757\u6587\u4EF6\u5939\u540E\u4F1A\u81EA\u52A8\u79BB\u5F00\u6536\u4EF6\u7BB1\u3002\u8BE5\u7B56\u7565\u4FDD\u7559\u4E3A\u53EF\u5207\u6362\u63A5\u53E3\uFF0C\u540E\u7EED\u89C4\u5219\u53EF\u4EE5\u7EE7\u7EED\u6269\u5C55\u3002"
@@ -28955,6 +28981,9 @@ module.exports = class NovalPlugin extends Plugin {
       this.app.workspace.on("layout-change", () => this.syncNovalSidebarState())
     );
     this.app.workspace.onLayoutReady(() => this.restoreNovalSidebar());
+    this.app.workspace.onLayoutReady(() => this.syncSidebarColor());
+    this.registerEvent(this.app.workspace.on("css-change", () => this.syncSidebarColor()));
+    this.registerEvent(this.app.workspace.on("layout-change", () => this.syncSidebarColor()));
     this.registerEvent(this.app.vault.on("modify", () => this.requestRefresh()));
     this.registerEvent(
       this.app.vault.on("create", (file) => {
@@ -29131,6 +29160,20 @@ module.exports = class NovalPlugin extends Plugin {
     if (open === !!this.settings.novalSidebarOpen) return;
     this.settings.novalSidebarOpen = open;
     this.persistSettings();
+  }
+  /* 背景色统一：读取左侧文件栏的真实 computed 背景色写入 --nv-sidebar。
+   * 不依赖某个固定变量（Stillpaper 用 --paper，其它主题可能用 --background-secondary），
+   * 换主题 / 改设置时由 css-change 与 layout-change 重新采样。 */
+  syncSidebarColor() {
+    try {
+      const nav = document.querySelector(".workspace-split.mod-left-split");
+      if (!nav) return;
+      const bg = getComputedStyle(nav).backgroundColor;
+      if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") {
+        document.body.style.setProperty("--nv-sidebar", bg);
+      }
+    } catch (error) {
+    }
   }
   openNovalSidebar() {
     try {
@@ -29441,6 +29484,7 @@ module.exports = class NovalPlugin extends Plugin {
     data.ignoredModuleValues = this.settings.ignoredModuleValues || [];
     data.inboxAssigned = this.settings.inboxAssigned || {};
     data.inboxPolicy = this.settings.inboxPolicy || "root";
+    data.inboxCustomPath = this.settings.inboxCustomPath || "";
     data.hiddenModuleFolders = this.settings.hiddenModuleFolders || [];
     data.todos = Array.isArray(this.settings.todos) ? this.settings.todos : [];
     data.todoFoldDone = this.settings.todoFoldDone !== false;
