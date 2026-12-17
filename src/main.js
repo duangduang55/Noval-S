@@ -3424,7 +3424,8 @@ var NovalView = class extends ItemView {
   }
   /* 归入模块（与文件树一致）：
    *   - 文件直接移动到模块文件夹，归入后自然出现在该模块页；
-   *   - 笔记顺手写 module 字段（只是元数据，模块归属仍以文件夹为准）；
+   *   - 不再往笔记 frontmatter 写 module 字段（模块归属完全以文件夹为准，
+   *     避免给用户的笔记塞入无用的自动属性）；
    *   - 素材在归属表里留一条记录，兼容后续切回 unassigned 收件箱策略。 */
   async assignToModule(files, mod) {
     if (!files || !files.length) return;
@@ -3446,12 +3447,6 @@ var NovalView = class extends ItemView {
       try {
         const oldPath = file.path;
         const isNote = String(file.extension || "").toLowerCase() === "md";
-        if (isNote) {
-          await this.app.fileManager.processFrontMatter(file, (fm) => {
-            fm.module = value;
-          });
-          await this.waitForMetadata(file);
-        }
         const target = this.uniqueFilePath(dir, file);
         if (target && oldPath !== target) {
           await this.app.fileManager.renameFile(file, target);
