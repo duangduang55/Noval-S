@@ -25683,7 +25683,6 @@ var NovalView = class extends ItemView {
     };
     const top = root.createDiv({ cls: "cl-mtop" });
     const topTitle = top.createDiv({ cls: "cl-mtop-title" });
-    topTitle.createSpan({ cls: "cl-mtop-ws", text: this.plugin.settings.workspaceName || "\u4E2A\u4EBA\u5DE5\u4F5C\u53F0" });
     if (titles[activeId]) topTitle.createSpan({ cls: "cl-mtop-page", text: titles[activeId] });
     const gear = top.createDiv({ cls: "cl-mtop-gear", attr: { role: "button", tabindex: "0", "aria-label": "\u8BBE\u7F6E" } });
     setIcon(gear, "settings");

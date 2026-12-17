@@ -3804,10 +3804,10 @@ var NovalView = class extends ItemView {
       home: "\u9996\u9875", todo: "\u5F85\u529E", inbox: "\u6536\u96C6\u7BB1",
       notes: "\u5361\u7247\u7B14\u8BB0", canvas: "\u753B\u5E03"
     };
-    // 顶部栏：工作区名 + 当前页标题 + 设置齿轮
+    // 顶部栏：只放当前页标题 + 设置齿轮（Obsidian 自己的标题栏已经显示了工作区名，
+    // 这里不再重复一行工作区名，避免两行文字挤在一起错位）。
     const top = root.createDiv({ cls: "cl-mtop" });
     const topTitle = top.createDiv({ cls: "cl-mtop-title" });
-    topTitle.createSpan({ cls: "cl-mtop-ws", text: this.plugin.settings.workspaceName || "\u4E2A\u4EBA\u5DE5\u4F5C\u53F0" });
     if (titles[activeId]) topTitle.createSpan({ cls: "cl-mtop-page", text: titles[activeId] });
     const gear = top.createDiv({ cls: "cl-mtop-gear", attr: { role: "button", tabindex: "0", "aria-label": "\u8BBE\u7F6E" } });
     setIcon(gear, "settings");

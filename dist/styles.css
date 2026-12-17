@@ -7680,33 +7680,25 @@ body.theme-dark .noval-view .cl-hm-scroll {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
-/* 顶部栏 */
+/* 顶部栏：普通 flex 项，不做 sticky（滚动发生在 .cl-scroll 内部，顶栏本就固定）。
+   不加 safe-area-inset-top：Obsidian 自己的 view-header 已经在状态栏安全区下方。 */
 .is-mobile-view .cl-mtop {
   order: -1; /* DOM 里顶栏在 main 之后插入，用 order 提到最前 */
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 20;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 50px;
+  height: 44px;
   padding: 0 16px;
-  padding-top: env(safe-area-inset-top, 0px);
   background: var(--background-primary, #fbfcf8);
   border-bottom: 1px solid var(--background-modifier-border, rgba(0, 0, 0, 0.06));
 }
 .is-mobile-view .cl-mtop-title {
   display: flex;
-  flex-direction: column;
-  line-height: 1.15;
+  align-items: center;
   min-width: 0;
-}
-.is-mobile-view .cl-mtop-ws {
-  font-size: 11px;
-  color: var(--text-muted, #888);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .is-mobile-view .cl-mtop-page {
   font-size: 16px;
@@ -7778,6 +7770,27 @@ body.theme-dark .noval-view .cl-hm-scroll {
   .is-mobile-view .cl-mtop-gear {
     transition: none !important;
   }
+}
+
+/* ---------------------------------------------------------------------
+   当 Noval-S 视图是当前激活的 workspace leaf 时，隐藏 Obsidian 原生的
+   移动端控件，避免和 Noval-S 自己的顶栏/底部标签栏重叠：
+   - .mobile-navbar      底部悬浮导航条（< > 搜索 + 标签）
+   - .mobile-toolbar     键盘上方的格式工具栏
+   - .view-header        当前笔记标签的原生标题栏（Noval-S 已有顶栏）
+   用 :has() 限定「激活 leaf 是 noval-view」，这样切到原生笔记页后
+   这些控件会自动恢复。非 Native interface（web 渲染）也一并覆盖。
+   --------------------------------------------------------------------- */
+/* web 渲染的原生栏（非 Native interface） */
+body:has(.workspace-leaf.mod-active .noval-view) .mobile-navbar,
+body:has(.workspace-leaf.mod-active .noval-view) .mobile-toolbar,
+.app-container:has(.workspace-leaf.mod-active .noval-view) > .mobile-navbar,
+.app-container:has(.workspace-leaf.mod-active .noval-view) > .mobile-toolbar {
+  display: none !important;
+}
+/* Noval-S 激活时，隐藏它自己那份 view-header（顶栏已由 cl-mtop 提供） */
+.workspace-leaf.mod-active:has(.noval-view.is-mobile-view) > .workspace-leaf-content > .view-header {
+  display: none !important;
 }
 
 
