@@ -25746,25 +25746,7 @@ var NovalView = class extends ItemView {
       cardBtn.removeClass("is-on");
       textarea.setAttribute("placeholder", "\u6BCF\u884C\u4E00\u6761\u5F85\u529E\uFF0C\u56DE\u8F66\u4FDD\u5B58\u2026");
     };
-    const vv = window.visualViewport;
-    const syncViewport = () => {
-      if (!vv) return;
-      sheet.style.top = vv.offsetTop + "px";
-      sheet.style.bottom = "auto";
-      sheet.style.height = vv.height + "px";
-    };
-    if (vv) {
-      vv.addEventListener("resize", syncViewport);
-      vv.addEventListener("scroll", syncViewport);
-      syncViewport();
-    }
-    const close = () => {
-      if (vv) {
-        vv.removeEventListener("resize", syncViewport);
-        vv.removeEventListener("scroll", syncViewport);
-      }
-      sheet.remove();
-    };
+    const close = () => sheet.remove();
     bd.onclick = close;
     cancel.onclick = close;
     const tagSuffix = () => {

@@ -8181,7 +8181,12 @@ body:has(.workspace-leaf.mod-active .noval-view) .mobile-toolbar,
 /* 底部抽屉式速记面板 */
 .cl-msheet {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* Obsidian 移动端在键盘弹起时实时更新 --keyboard-height；
+     让抽屉底部贴着键盘上沿，输入框就不会被盖住。 */
+  bottom: var(--keyboard-height, 0px);
   z-index: 2000;
   display: flex;
   align-items: flex-end;

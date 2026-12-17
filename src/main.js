@@ -3875,27 +3875,9 @@ var NovalView = class extends ItemView {
       textarea.setAttribute("placeholder", "每行一条待办，回车保存…");
     };
 
-    // iOS 软键盘弹起时 layout viewport 高度不变，fixed 面板会被键盘盖住。
-    // 用 visualViewport 把 sheet 限制在键盘上方的可视区域，面板随键盘上移。
-    const vv = window.visualViewport;
-    const syncViewport = () => {
-      if (!vv) return;
-      sheet.style.top = vv.offsetTop + "px";
-      sheet.style.bottom = "auto";
-      sheet.style.height = vv.height + "px";
-    };
-    if (vv) {
-      vv.addEventListener("resize", syncViewport);
-      vv.addEventListener("scroll", syncViewport);
-      syncViewport();
-    }
-    const close = () => {
-      if (vv) {
-        vv.removeEventListener("resize", syncViewport);
-        vv.removeEventListener("scroll", syncViewport);
-      }
-      sheet.remove();
-    };
+    // 抽屉底部贴着键盘上沿：由 CSS 的 bottom: var(--keyboard-height) 实现，
+    // Obsidian 移动端会在键盘弹起时实时更新这个变量，比 visualViewport 可靠。
+    const close = () => sheet.remove();
     bd.onclick = close;
     cancel.onclick = close;
 
