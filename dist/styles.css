@@ -7623,6 +7623,36 @@ body.theme-dark .noval-view .cl-hm-scroll {
   background: var(--nv-sidebar) !important;
 }
 
+/* =====================================================================
+   笔记预览正文宽度对齐模块页（2026-12-17）：此前笔记阅读视图的内容明显
+   比模块页窄且居中，原因是两处限制叠加——外层 .cl-preview 的 width:80%
+   + margin auto，以及 Obsidian 原生 .markdown-preview-sizer 的
+   max-width:var(--file-line-width)（默认 700px）。这里把两处都放开，让
+   笔记正文占满右侧主体，与模块页内容同宽、左边缘对齐。
+   外层 .cl-scroll.cl-preview-active 已有 24px 左右 padding，正文内部不再
+   另加边距，避免双重留白。仅作用于 .cl-preview-host，不影响模块页。
+   ===================================================================== */
+.noval-view .cl-scroll.cl-preview {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+.noval-view .cl-preview-host {
+  --file-line-width: 100%;
+}
+.noval-view .cl-preview-host .markdown-preview-sizer,
+.noval-view .cl-preview-host .markdown-reading-view .markdown-preview-sizer {
+  max-width: none !important;
+  width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+.noval-view .cl-preview-host .markdown-reading-view,
+.noval-view .cl-preview-host .markdown-preview-view {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
 
 /* ==================== noval-notes.css ==================== */
 /* Noval - 轻量卡片笔记插件样式
