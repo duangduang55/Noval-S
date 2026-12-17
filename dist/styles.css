@@ -7975,6 +7975,25 @@ body:has(.workspace-leaf.mod-active .noval-view) .mobile-toolbar,
   color: var(--m-faint);
   text-decoration: line-through;
 }
+/* 首页今日待办的可勾选复选框 */
+.is-mobile-view .cl-mmini-chk {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  border: 1.6px solid var(--m-accent);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.is-mobile-view .cl-mmini-chk.is-on {
+  background: var(--m-accent);
+}
+.is-mobile-view .cl-mmini-chk svg {
+  width: 13px;
+  height: 13px;
+}
 .is-mobile-view .cl-mmini-t {
   flex: 1 1 auto;
   min-width: 0;
@@ -7982,6 +8001,23 @@ body:has(.workspace-leaf.mod-active .noval-view) .mobile-toolbar,
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--m-ink);
+}
+/* 首页今日待办的标签框（靠右，在「今天」字样前面） */
+.is-mobile-view .cl-mmini-tags {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.is-mobile-view .cl-mmini-tag {
+  padding: 2px 8px;
+  border: 1px solid var(--m-line);
+  border-radius: 999px;
+  background: var(--m-accent-soft);
+  color: var(--m-accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .is-mobile-view .cl-mmini-meta {
   flex: 0 0 auto;

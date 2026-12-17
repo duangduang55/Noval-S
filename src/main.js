@@ -4038,6 +4038,8 @@ var NovalView = class extends ItemView {
       stat.createDiv({ cls: "cl-mstat-n", text: n });
       stat.createDiv({ cls: "cl-mstat-l", text: l });
     });
+    const todoStatN = statRow.children[0] ? statRow.children[0].querySelector(".cl-mstat-n") : null;
+    let openLeft = openCount;
 
     /* 今日待办 */
     const tSec = page.createDiv({ cls: "cl-msec" });
@@ -4045,17 +4047,37 @@ var NovalView = class extends ItemView {
     tHead.createSpan({ text: "今日待办" });
     tHead.createSpan({ cls: "cl-msec-more", text: "查看全部 ›" }).onclick = () => this.go("todo");
     const tCard = tSec.createDiv({ cls: "cl-mcard" });
-    if (!todayItems.length) {
-      tCard.createDiv({ cls: "cl-mempty", text: "今天还没有待办，点右下 + 添加" });
-    } else {
+    const drawToday = () => {
+      tCard.empty();
+      if (!todayItems.length) {
+        tCard.createDiv({ cls: "cl-mempty", text: "今天还没有待办，点右下 + 添加" });
+        return;
+      }
       todayItems.slice(0, 5).forEach((it) => {
         const row = tCard.createDiv({ cls: "cl-mmini" + (it.done ? " is-done" : "") });
-        row.createSpan({ cls: "cl-mmini-dot" });
-        row.createSpan({ cls: "cl-mmini-t", text: it.text });
+        // 复选框：首页直接控制完成状态
+        const chk = row.createDiv({ cls: "cl-mmini-chk" + (it.done ? " is-on" : "") });
+        if (it.done) setIcon(chk, "check");
+        chk.onclick = () => {
+          void this.toggleTodoItem(it).then((ok) => {
+            if (ok === false) return;
+            it.done = !it.done;
+            openLeft += it.done ? -1 : 1;
+            if (todoStatN) todoStatN.setText("" + Math.max(0, openLeft));
+            drawToday();
+          });
+        };
         const meta = it.meta || {};
+        row.createSpan({ cls: "cl-mmini-t", text: meta.body || it.text });
+        // 标签靠右，用框标注，放在「今天」字样前面
+        const tagWrap = row.createSpan({ cls: "cl-mmini-tags" });
+        (meta.tags || []).forEach((t) => {
+          tagWrap.createSpan({ cls: "cl-mmini-tag", text: t.startsWith("#") ? t : "#" + t });
+        });
         row.createSpan({ cls: "cl-mmini-meta", text: meta.priority || this._mRelDate(it.day) });
       });
-    }
+    };
+    drawToday();
 
     /* 最近卡片 */
     const cSec = page.createDiv({ cls: "cl-msec" });

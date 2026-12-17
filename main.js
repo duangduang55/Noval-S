@@ -25982,22 +25982,42 @@ var NovalView = class extends ItemView {
       stat.createDiv({ cls: "cl-mstat-n", text: n });
       stat.createDiv({ cls: "cl-mstat-l", text: l });
     });
+    const todoStatN = statRow.children[0] ? statRow.children[0].querySelector(".cl-mstat-n") : null;
+    let openLeft = openCount;
     const tSec = page.createDiv({ cls: "cl-msec" });
     const tHead = tSec.createDiv({ cls: "cl-msec-head" });
     tHead.createSpan({ text: "\u4ECA\u65E5\u5F85\u529E" });
     tHead.createSpan({ cls: "cl-msec-more", text: "\u67E5\u770B\u5168\u90E8 \u203A" }).onclick = () => this.go("todo");
     const tCard = tSec.createDiv({ cls: "cl-mcard" });
-    if (!todayItems.length) {
-      tCard.createDiv({ cls: "cl-mempty", text: "\u4ECA\u5929\u8FD8\u6CA1\u6709\u5F85\u529E\uFF0C\u70B9\u53F3\u4E0B + \u6DFB\u52A0" });
-    } else {
+    const drawToday = () => {
+      tCard.empty();
+      if (!todayItems.length) {
+        tCard.createDiv({ cls: "cl-mempty", text: "\u4ECA\u5929\u8FD8\u6CA1\u6709\u5F85\u529E\uFF0C\u70B9\u53F3\u4E0B + \u6DFB\u52A0" });
+        return;
+      }
       todayItems.slice(0, 5).forEach((it) => {
         const row = tCard.createDiv({ cls: "cl-mmini" + (it.done ? " is-done" : "") });
-        row.createSpan({ cls: "cl-mmini-dot" });
-        row.createSpan({ cls: "cl-mmini-t", text: it.text });
+        const chk = row.createDiv({ cls: "cl-mmini-chk" + (it.done ? " is-on" : "") });
+        if (it.done) setIcon(chk, "check");
+        chk.onclick = () => {
+          void this.toggleTodoItem(it).then((ok) => {
+            if (ok === false) return;
+            it.done = !it.done;
+            openLeft += it.done ? -1 : 1;
+            if (todoStatN) todoStatN.setText("" + Math.max(0, openLeft));
+            drawToday();
+          });
+        };
         const meta = it.meta || {};
+        row.createSpan({ cls: "cl-mmini-t", text: meta.body || it.text });
+        const tagWrap = row.createSpan({ cls: "cl-mmini-tags" });
+        (meta.tags || []).forEach((t) => {
+          tagWrap.createSpan({ cls: "cl-mmini-tag", text: t.startsWith("#") ? t : "#" + t });
+        });
         row.createSpan({ cls: "cl-mmini-meta", text: meta.priority || this._mRelDate(it.day) });
       });
-    }
+    };
+    drawToday();
     const cSec = page.createDiv({ cls: "cl-msec" });
     const cHead = cSec.createDiv({ cls: "cl-msec-head" });
     cHead.createSpan({ text: "\u6700\u8FD1\u5361\u7247" });
