@@ -7657,6 +7657,7 @@ body.theme-dark .noval-view .cl-hm-scroll {
    只在 .is-mobile-view 作用域下生效，桌面端完全不受影响。
    ===================================================================== */
 .noval-view .cl-app.is-mobile-view {
+  position: relative; /* 给右下 FAB 提供定位上下文 */
   padding: 0 !important;
   display: flex;
   flex-direction: column;
@@ -7666,12 +7667,22 @@ body.theme-dark .noval-view .cl-hm-scroll {
 .is-mobile-view .cl-navrestore {
   display: none !important;
 }
+/* 移动端设计 token：和原型一致的 Stillpaper 纸感 + 苔绿 accent */
+.is-mobile-view {
+  --m-paper: var(--background-primary, #fbfcf8);
+  --m-card: var(--background-secondary, #ffffff);
+  --m-ink: var(--text-normal, #2f3a2c);
+  --m-ink-2: var(--text-muted, #5c6a57);
+  --m-faint: var(--text-faint, #9aa593);
+  --m-accent: var(--accent-color, #3f693a);
+  --m-accent-soft: var(--accent-color-alpha, #e7eee3);
+  --m-line: var(--background-modifier-border, #e6eae0);
+}
 .is-mobile-view .cl-main {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 }
 .is-mobile-view .cl-scroll {
   flex: 1 1 auto;
@@ -7679,8 +7690,7 @@ body.theme-dark .noval-view .cl-hm-scroll {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
-/* 顶部栏：普通 flex 项，不做 sticky（滚动发生在 .cl-scroll 内部，顶栏本就固定）。
-   不加 safe-area-inset-top：Obsidian 自己的 view-header 已经在状态栏安全区下方。 */
+/* 顶部应用栏：绿色 N 方块 + 页名 + 描边设置齿轮 */
 .is-mobile-view .cl-mtop {
   order: -1; /* DOM 里顶栏在 main 之后插入，用 order 提到最前 */
   position: relative;
@@ -7688,85 +7698,124 @@ body.theme-dark .noval-view .cl-hm-scroll {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 44px;
-  padding: 0 16px;
-  background: var(--background-primary, #fbfcf8);
-  border-bottom: 1px solid var(--background-modifier-border, rgba(0, 0, 0, 0.06));
+  gap: 12px;
+  padding: 8px 18px 12px;
+  background: var(--m-paper);
+}
+.is-mobile-view .cl-mbrand {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 10px;
+  background: var(--m-accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
 }
 .is-mobile-view .cl-mtop-title {
   display: flex;
   align-items: center;
   min-width: 0;
+  flex: 1 1 auto;
 }
 .is-mobile-view .cl-mtop-page {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-normal, #333);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--m-ink);
 }
 .is-mobile-view .cl-mtop-gear {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
-  color: var(--text-muted, #888);
-  flex: 0 0 auto;
+  border-radius: 11px;
+  border: 1px solid var(--m-line);
+  background: var(--m-card);
+  color: var(--m-ink-2);
+}
+.is-mobile-view .cl-mtop-gear svg {
+  width: 19px;
+  height: 19px;
 }
 .is-mobile-view .cl-mtop-gear:active {
-  background: var(--background-modifier-hover, rgba(0, 0, 0, 0.05));
+  background: var(--m-accent-soft);
 }
-/* 底部 5 标签 */
+/* 底部 5 标签：作为 flex 项排在最后，白底 + 顶描边，激活态整块 accent-soft 圆角 */
 .is-mobile-view .cl-mtabs {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 30;
+  order: 2;
+  flex: 0 0 auto;
   display: flex;
-  height: calc(60px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: var(--background-primary, #fbfcf8);
-  border-top: 1px solid var(--background-modifier-border, rgba(0, 0, 0, 0.06));
-  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.04);
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: var(--m-card);
+  border-top: 1px solid var(--m-line);
 }
 .is-mobile-view .cl-mtab {
   flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 3px;
-  color: var(--text-muted, #888);
+  padding: 6px 2px;
+  border-radius: 12px;
+  color: var(--m-faint);
   -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 .is-mobile-view .cl-mtab.is-active {
-  color: var(--accent-color, #3f693a);
+  color: var(--m-accent);
+  background: var(--m-accent-soft);
 }
 .is-mobile-view .cl-mtab-ico {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 .is-mobile-view .cl-mtab-ico svg {
   width: 22px;
   height: 22px;
   stroke-width: 1.8;
 }
-.is-mobile-view .cl-mtab.is-active .cl-mtab-ico {
-  background: var(--accent-color-alpha, rgba(63, 105, 58, 0.12));
-  border-radius: 8px;
-}
 .is-mobile-view .cl-mtab-label {
-  font-size: 10px;
-  line-height: 1.1;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* 右下悬浮新建按钮 */
+.is-mobile-view .cl-mfab {
+  position: absolute;
+  right: 20px;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px)); /* 悬浮在底部标签栏上方 */
+  z-index: 40;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--m-accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(63, 105, 58, 0.35);
+  -webkit-tap-highlight-color: transparent;
+}
+.is-mobile-view .cl-mfab svg {
+  width: 24px;
+  height: 24px;
+}
+.is-mobile-view .cl-mfab:active {
+  transform: scale(0.94);
 }
 @media (prefers-reduced-motion: reduce) {
   .is-mobile-view .cl-mtab,
-  .is-mobile-view .cl-mtop-gear {
+  .is-mobile-view .cl-mfab {
     transition: none !important;
   }
 }

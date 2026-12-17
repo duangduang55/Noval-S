@@ -3804,23 +3804,21 @@ var NovalView = class extends ItemView {
       home: "\u9996\u9875", todo: "\u5F85\u529E", inbox: "\u6536\u96C6\u7BB1",
       notes: "\u5361\u7247\u7B14\u8BB0", canvas: "\u753B\u5E03"
     };
-    // 顶部栏：只放当前页标题 + 设置齿轮（Obsidian 自己的标题栏已经显示了工作区名，
-    // 这里不再重复一行工作区名，避免两行文字挤在一起错位）。
+    // 顶部应用栏：绿色 N brand 方块 + 当前页名 + 设置齿轮（和原型一致）
     const top = root.createDiv({ cls: "cl-mtop" });
+    top.createDiv({ cls: "cl-mbrand", text: "N" });
     const topTitle = top.createDiv({ cls: "cl-mtop-title" });
     if (titles[activeId]) topTitle.createSpan({ cls: "cl-mtop-page", text: titles[activeId] });
     const gear = top.createDiv({ cls: "cl-mtop-gear", attr: { role: "button", tabindex: "0", "aria-label": "\u8BBE\u7F6E" } });
     setIcon(gear, "settings");
-    gear.onclick = () => {
-      try { this.app.commands.executeCommandById("app:open-settings"); } catch (e) { /* noop */ }
-    };
-    // 底部 5 标签
+    gear.onclick = () => this.openSettings();
+    // 底部 5 标签（图标与原型一致：home / check-square / inbox / file-text / monitor）
     const tabs = [
-      { id: "home", label: "\u9996\u9875", icon: "house" },
-      { id: "todo", label: "\u5F85\u529E", icon: "list-checks" },
+      { id: "home", label: "\u9996\u9875", icon: "home" },
+      { id: "todo", label: "\u5F85\u529E", icon: "check-square" },
       { id: "inbox", label: "\u6536\u96C6\u7BB1", icon: "inbox" },
-      { id: "notes", label: "\u5361\u7247\u7B14\u8BB0", icon: "layers-3" },
-      { id: "canvas", label: "\u753B\u5E03", icon: "layout-grid" }
+      { id: "notes", label: "\u5361\u7247\u7B14\u8BB0", icon: "file-text" },
+      { id: "canvas", label: "\u753B\u5E03", icon: "monitor" }
     ];
     const bar = root.createDiv({ cls: "cl-mtabs" });
     tabs.forEach((t) => {
@@ -3832,6 +3830,21 @@ var NovalView = class extends ItemView {
       btn.createSpan({ cls: "cl-mtab-label", text: t.label });
       btn.onclick = () => this.go(t.id);
     });
+    // 右下悬浮新建按钮：按当前页做对应动作
+    const fab = root.createDiv({ cls: "cl-mfab", attr: { role: "button", tabindex: "0", "aria-label": "\u65B0\u5EFA" } });
+    setIcon(fab, "plus");
+    fab.onclick = () => this.mobileQuickCreate(activeId);
+  }
+  /** 移动端 FAB：新建速记（打开笔记页并把光标落到速记输入框） */
+  mobileQuickCreate(page) {
+    // 不在卡片笔记页时先切过去，再让笔记面板聚焦输入框
+    if (page !== "notes") this.go("notes");
+    window.setTimeout(() => {
+      const composer = document.querySelector(
+        ".noval-view .cl-notes-panel .qm-composer textarea, .noval-view .cl-notes-panel textarea"
+      );
+      if (composer && composer.focus) composer.focus();
+    }, 80);
   }
   /** 移动端启动后切到默认页；custom 时打开指定笔记 */
   applyMobileDefault() {

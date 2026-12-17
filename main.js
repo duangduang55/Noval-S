@@ -25682,22 +25682,18 @@ var NovalView = class extends ItemView {
       canvas: "\u753B\u5E03"
     };
     const top = root.createDiv({ cls: "cl-mtop" });
+    top.createDiv({ cls: "cl-mbrand", text: "N" });
     const topTitle = top.createDiv({ cls: "cl-mtop-title" });
     if (titles[activeId]) topTitle.createSpan({ cls: "cl-mtop-page", text: titles[activeId] });
     const gear = top.createDiv({ cls: "cl-mtop-gear", attr: { role: "button", tabindex: "0", "aria-label": "\u8BBE\u7F6E" } });
     setIcon(gear, "settings");
-    gear.onclick = () => {
-      try {
-        this.app.commands.executeCommandById("app:open-settings");
-      } catch (e) {
-      }
-    };
+    gear.onclick = () => this.openSettings();
     const tabs = [
-      { id: "home", label: "\u9996\u9875", icon: "house" },
-      { id: "todo", label: "\u5F85\u529E", icon: "list-checks" },
+      { id: "home", label: "\u9996\u9875", icon: "home" },
+      { id: "todo", label: "\u5F85\u529E", icon: "check-square" },
       { id: "inbox", label: "\u6536\u96C6\u7BB1", icon: "inbox" },
-      { id: "notes", label: "\u5361\u7247\u7B14\u8BB0", icon: "layers-3" },
-      { id: "canvas", label: "\u753B\u5E03", icon: "layout-grid" }
+      { id: "notes", label: "\u5361\u7247\u7B14\u8BB0", icon: "file-text" },
+      { id: "canvas", label: "\u753B\u5E03", icon: "monitor" }
     ];
     const bar = root.createDiv({ cls: "cl-mtabs" });
     tabs.forEach((t) => {
@@ -25709,6 +25705,19 @@ var NovalView = class extends ItemView {
       btn.createSpan({ cls: "cl-mtab-label", text: t.label });
       btn.onclick = () => this.go(t.id);
     });
+    const fab = root.createDiv({ cls: "cl-mfab", attr: { role: "button", tabindex: "0", "aria-label": "\u65B0\u5EFA" } });
+    setIcon(fab, "plus");
+    fab.onclick = () => this.mobileQuickCreate(activeId);
+  }
+  /** 移动端 FAB：新建速记（打开笔记页并把光标落到速记输入框） */
+  mobileQuickCreate(page) {
+    if (page !== "notes") this.go("notes");
+    window.setTimeout(() => {
+      const composer = document.querySelector(
+        ".noval-view .cl-notes-panel .qm-composer textarea, .noval-view .cl-notes-panel textarea"
+      );
+      if (composer && composer.focus) composer.focus();
+    }, 80);
   }
   /** 移动端启动后切到默认页；custom 时打开指定笔记 */
   applyMobileDefault() {
