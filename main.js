@@ -20819,6 +20819,47 @@ var require_noval_notes = __commonJS({
           this.beginEdit(card);
         });
       }
+      /** 移动端：聚焦编辑框后，等软键盘把滚动容器压矮时把编辑框滚到可视区中间，避免被键盘盖住 */
+      _mobileFocusReveal(ta) {
+        const host = this.hostView;
+        if (!host || typeof host.isMobileView !== "function" || !host.isMobileView()) return;
+        if (!ta || !ta.isConnected) return;
+        let scroller = ta.parentElement;
+        while (scroller && scroller !== document.body) {
+          const oy = getComputedStyle(scroller).overflowY;
+          if ((oy === "auto" || oy === "scroll") && scroller.scrollHeight > scroller.clientHeight + 4) break;
+          scroller = scroller.parentElement;
+        }
+        if (!scroller || scroller === document.body) scroller = null;
+        let done = false;
+        const reveal = () => {
+          if (done || !ta.isConnected) return;
+          try {
+            ta.scrollIntoView({ block: "center", behavior: "smooth" });
+          } catch (e) {
+          }
+        };
+        let ro = null;
+        if (scroller && typeof ResizeObserver !== "undefined") {
+          let lastH = scroller.clientHeight;
+          ro = new ResizeObserver(() => {
+            const h = scroller.clientHeight;
+            if (h < lastH - 8) reveal();
+            lastH = h;
+          });
+          ro.observe(scroller);
+        }
+        window.setTimeout(reveal, 400);
+        window.setTimeout(() => {
+          done = true;
+          if (ro) {
+            try {
+              ro.disconnect();
+            } catch (e) {
+            }
+          }
+        }, 2500);
+      }
       /* ---------------- 编辑原始内容区（列表 / 回看共用） ---------------- */
       renderEditBox(el, card, key, original) {
         const ta = el.createEl("textarea", { cls: "qm-edit" });
@@ -20831,6 +20872,7 @@ var require_noval_notes = __commonJS({
         window.setTimeout(() => {
           ta.focus();
           ta.setSelectionRange(ta.value.length, ta.value.length);
+          this._mobileFocusReveal(ta);
         }, 20);
         const bar = el.createDiv({ cls: "qm-edit-bar" });
         const cancel = bar.createEl("button", { cls: "qm-mini-btn", text: "\u53D6\u6D88" });
@@ -20879,6 +20921,7 @@ var require_noval_notes = __commonJS({
             window.setTimeout(() => {
               ta.focus();
               ta.setSelectionRange(ta.value.length, ta.value.length);
+              this._mobileFocusReveal(ta);
             }, 20);
             ta.addEventListener("input", () => {
               if (this.appendEditing && this.appendEditing.key === key) {
@@ -20956,7 +20999,10 @@ var require_noval_notes = __commonJS({
             this.appendDrafting.text = ta.value;
           }
         });
-        window.setTimeout(() => ta.focus(), 20);
+        window.setTimeout(() => {
+          ta.focus();
+          this._mobileFocusReveal(ta);
+        }, 20);
         const bar = wrap.createDiv({ cls: "qm-append-bar" });
         bar.createDiv({ cls: "qm-kbd-hint", text: "Ctrl+Enter \u8FFD\u52A0" });
         const cancel = () => {
@@ -21083,7 +21129,10 @@ var require_noval_notes = __commonJS({
           ta.addEventListener("input", () => {
             this.detailBodyDraft = ta.value;
           });
-          window.setTimeout(() => ta.focus(), 20);
+          window.setTimeout(() => {
+            ta.focus();
+            this._mobileFocusReveal(ta);
+          }, 20);
           const bar = scroll.createDiv({ cls: "cl-notes-detail-editbar" });
           const cancel = bar.createEl("button", { cls: "qm-mini-btn", text: "\u53D6\u6D88" });
           cancel.onclick = () => {

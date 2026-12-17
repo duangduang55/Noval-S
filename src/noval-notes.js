@@ -971,6 +971,42 @@ var NovalNotesPanel2 = class {
       this.beginEdit(card);
     });
   }
+  /** 移动端：聚焦编辑框后，等软键盘把滚动容器压矮时把编辑框滚到可视区中间，避免被键盘盖住 */
+  _mobileFocusReveal(ta) {
+    const host = this.hostView;
+    if (!host || typeof host.isMobileView !== "function" || !host.isMobileView()) return;
+    if (!ta || !ta.isConnected) return;
+    // 找到编辑框最近的可滚动祖先（卡片列表在 .cl-scroll，详情弹窗在专用 scroll 容器）
+    let scroller = ta.parentElement;
+    while (scroller && scroller !== document.body) {
+      const oy = getComputedStyle(scroller).overflowY;
+      if ((oy === "auto" || oy === "scroll") && scroller.scrollHeight > scroller.clientHeight + 4) break;
+      scroller = scroller.parentElement;
+    }
+    if (!scroller || scroller === document.body) scroller = null;
+    let done = false;
+    const reveal = () => {
+      if (done || !ta.isConnected) return;
+      try { ta.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+    };
+    // 键盘弹起会让 Obsidian 收缩 app-container → 滚动容器变矮，此时滚一次最准
+    let ro = null;
+    if (scroller && typeof ResizeObserver !== "undefined") {
+      let lastH = scroller.clientHeight;
+      ro = new ResizeObserver(() => {
+        const h = scroller.clientHeight;
+        if (h < lastH - 8) reveal(); // 容器明显变矮 = 键盘弹起
+        lastH = h;
+      });
+      ro.observe(scroller);
+    }
+    // 若容器本就已收缩（键盘已起）或 ResizeObserver 不可用，延时兜底
+    window.setTimeout(reveal, 400);
+    window.setTimeout(() => {
+      done = true;
+      if (ro) { try { ro.disconnect(); } catch (e) {} }
+    }, 2500);
+  }
   /* ---------------- 编辑原始内容区（列表 / 回看共用） ---------------- */
   renderEditBox(el, card, key, original) {
     const ta = el.createEl("textarea", { cls: "qm-edit" });
@@ -983,6 +1019,7 @@ var NovalNotesPanel2 = class {
     window.setTimeout(() => {
       ta.focus();
       ta.setSelectionRange(ta.value.length, ta.value.length);
+      this._mobileFocusReveal(ta);
     }, 20);
     const bar = el.createDiv({ cls: "qm-edit-bar" });
     const cancel = bar.createEl("button", { cls: "qm-mini-btn", text: "\u53D6\u6D88" });
@@ -1031,6 +1068,7 @@ var NovalNotesPanel2 = class {
         window.setTimeout(() => {
           ta.focus();
           ta.setSelectionRange(ta.value.length, ta.value.length);
+          this._mobileFocusReveal(ta);
         }, 20);
         ta.addEventListener("input", () => {
           if (this.appendEditing && this.appendEditing.key === key) {
@@ -1108,7 +1146,10 @@ var NovalNotesPanel2 = class {
         this.appendDrafting.text = ta.value;
       }
     });
-    window.setTimeout(() => ta.focus(), 20);
+    window.setTimeout(() => {
+      ta.focus();
+      this._mobileFocusReveal(ta);
+    }, 20);
     const bar = wrap.createDiv({ cls: "qm-append-bar" });
     bar.createDiv({ cls: "qm-kbd-hint", text: "Ctrl+Enter \u8FFD\u52A0" });
     const cancel = () => {
@@ -1235,7 +1276,10 @@ var NovalNotesPanel2 = class {
       ta.addEventListener("input", () => {
         this.detailBodyDraft = ta.value;
       });
-      window.setTimeout(() => ta.focus(), 20);
+      window.setTimeout(() => {
+        ta.focus();
+        this._mobileFocusReveal(ta);
+      }, 20);
       const bar = scroll.createDiv({ cls: "cl-notes-detail-editbar" });
       const cancel = bar.createEl("button", { cls: "qm-mini-btn", text: "\u53D6\u6D88" });
       cancel.onclick = () => {
