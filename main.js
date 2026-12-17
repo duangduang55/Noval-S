@@ -24770,14 +24770,12 @@ var NovalView = class extends ItemView {
     });
   }
   /* 收件箱策略接口：
-   *   root       —— 默认。只收库根目录下散落的文件（不在任何文件夹里的）；
-   *   unassigned —— 旧口径：按 frontmatter module 是否已归属来判断；
-   *   all        —— 全库文件。
-   *   custom     —— 只收用户指定文件夹（含子文件夹）里的文件。
-   * 后续要改规则，只改 inboxPolicy 的返回值和对应分支即可。 */
+   *   root   —— 默认。只收库根目录下散落的文件（不在任何文件夹里的）；
+   *   custom —— 只收用户指定文件夹（含子文件夹）里的文件。
+   * 旧版的 unassigned / all 已下线；历史设置里若仍是这两个值，统一回退到 root。 */
   inboxPolicy() {
     const value = String(this.plugin.settings.inboxPolicy || "").toLowerCase();
-    return value === "unassigned" || value === "all" || value === "custom" ? value : "root";
+    return value === "custom" ? "custom" : "root";
   }
   // 自定义收录路径：一行一个，归一化后返回（去掉首尾空格与两端斜杠）
   customInboxPaths() {
@@ -29183,8 +29181,9 @@ var NovalSettingTab = class extends PluginSettingTab {
     renderTodoPreview();
     new Setting(containerEl).setName("\u6536\u4EF6\u7BB1").setHeading();
     let customPathSetting = null;
+    const currentPolicy = this.plugin.settings.inboxPolicy === "custom" ? "custom" : "root";
     new Setting(containerEl).setName("\u6536\u5F55\u8303\u56F4").setDesc("\u51B3\u5B9A\u6536\u4EF6\u7BB1\u663E\u793A\u54EA\u4E9B\u6587\u4EF6\u3002\u9ED8\u8BA4\u53EA\u663E\u793A\u5E93\u6839\u76EE\u5F55\u4E2D\u6563\u843D\u7684\u6587\u4EF6\u3002").addDropdown(
-      (dropdown) => dropdown.addOption("root", "\u4EC5\u5E93\u6839\u76EE\u5F55\uFF08\u63A8\u8350\uFF09").addOption("custom", "\u81EA\u5B9A\u4E49\u8DEF\u5F84").addOption("unassigned", "\u65E7\u7248\u672A\u5F52\u5C5E\u7B14\u8BB0\uFF08\u517C\u5BB9\uFF09").addOption("all", "\u5168\u5E93\u6240\u6709\u6587\u4EF6\uFF08\u8C28\u614E\uFF09").setValue(this.plugin.settings.inboxPolicy || "root").onChange(async (value) => {
+      (dropdown) => dropdown.addOption("root", "\u4EC5\u5E93\u6839\u76EE\u5F55\uFF08\u63A8\u8350\uFF09").addOption("custom", "\u81EA\u5B9A\u4E49\u8DEF\u5F84").setValue(currentPolicy).onChange(async (value) => {
         this.plugin.settings.inboxPolicy = value;
         await this.plugin.saveSettings();
         if (customPathSetting) customPathSetting.settingEl.toggleClass("cl-hidden", value !== "custom");
