@@ -3865,16 +3865,26 @@ var NovalView = class extends ItemView {
     const cancel = foot.createEl("button", { cls: "cl-msheet-cancel", text: "取消" });
     const save = foot.createEl("button", { cls: "cl-msheet-save", text: "保存" });
 
-    cardBtn.onclick = () => {
-      mode = "card";
-      cardBtn.addClass("is-on"); todoBtn.removeClass("is-on");
-      textarea.setAttribute("placeholder", "记一条，回车存进卡片库…");
+    // 卡片 / 待办 切换：切换时保持输入框焦点，键盘不缩回、光标留在原处。
+    // 移动端点击 <button> 会让按钮抢走焦点导致 textarea 失焦、键盘收起，
+    // 所以在 pointerdown/mousedown 阶段阻止默认焦点转移，再把焦点还给输入框。
+    const switchMode = (next) => {
+      mode = next;
+      const isCard = next === "card";
+      if (isCard) { cardBtn.addClass("is-on"); todoBtn.removeClass("is-on"); }
+      else { todoBtn.addClass("is-on"); cardBtn.removeClass("is-on"); }
+      textarea.setAttribute("placeholder", isCard ? "记一条，回车存进卡片库…" : "每行一条待办，回车保存…");
+      textarea.focus();
     };
-    todoBtn.onclick = () => {
-      mode = "todo";
-      todoBtn.addClass("is-on"); cardBtn.removeClass("is-on");
-      textarea.setAttribute("placeholder", "每行一条待办，回车保存…");
+    const bindSwitch = (btn, next) => {
+      // 阻止按钮抢焦点（这一步是关键：textarea 不失焦，键盘就不会缩回）
+      const onDown = (ev) => { ev.preventDefault(); switchMode(next); };
+      btn.addEventListener("pointerdown", onDown);
+      btn.addEventListener("mousedown", onDown);
+      btn.onclick = () => switchMode(next); // click 兜底（键盘导航等场景），切换幂等
     };
+    bindSwitch(cardBtn, "card");
+    bindSwitch(todoBtn, "todo");
 
     // 抽屉底部贴着键盘上沿：由 CSS 的 bottom: var(--keyboard-height) 实现，
     // Obsidian 移动端会在键盘弹起时实时更新这个变量，比 visualViewport 可靠。

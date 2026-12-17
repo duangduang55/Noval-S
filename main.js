@@ -25783,18 +25783,30 @@ var NovalView = class extends ItemView {
     const foot = panel.createDiv({ cls: "cl-msheet-foot" });
     const cancel = foot.createEl("button", { cls: "cl-msheet-cancel", text: "\u53D6\u6D88" });
     const save = foot.createEl("button", { cls: "cl-msheet-save", text: "\u4FDD\u5B58" });
-    cardBtn.onclick = () => {
-      mode = "card";
-      cardBtn.addClass("is-on");
-      todoBtn.removeClass("is-on");
-      textarea.setAttribute("placeholder", "\u8BB0\u4E00\u6761\uFF0C\u56DE\u8F66\u5B58\u8FDB\u5361\u7247\u5E93\u2026");
+    const switchMode = (next) => {
+      mode = next;
+      const isCard = next === "card";
+      if (isCard) {
+        cardBtn.addClass("is-on");
+        todoBtn.removeClass("is-on");
+      } else {
+        todoBtn.addClass("is-on");
+        cardBtn.removeClass("is-on");
+      }
+      textarea.setAttribute("placeholder", isCard ? "\u8BB0\u4E00\u6761\uFF0C\u56DE\u8F66\u5B58\u8FDB\u5361\u7247\u5E93\u2026" : "\u6BCF\u884C\u4E00\u6761\u5F85\u529E\uFF0C\u56DE\u8F66\u4FDD\u5B58\u2026");
+      textarea.focus();
     };
-    todoBtn.onclick = () => {
-      mode = "todo";
-      todoBtn.addClass("is-on");
-      cardBtn.removeClass("is-on");
-      textarea.setAttribute("placeholder", "\u6BCF\u884C\u4E00\u6761\u5F85\u529E\uFF0C\u56DE\u8F66\u4FDD\u5B58\u2026");
+    const bindSwitch = (btn, next) => {
+      const onDown = (ev) => {
+        ev.preventDefault();
+        switchMode(next);
+      };
+      btn.addEventListener("pointerdown", onDown);
+      btn.addEventListener("mousedown", onDown);
+      btn.onclick = () => switchMode(next);
     };
+    bindSwitch(cardBtn, "card");
+    bindSwitch(todoBtn, "todo");
     const close = () => sheet.remove();
     bd.onclick = close;
     cancel.onclick = close;
