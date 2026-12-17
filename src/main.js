@@ -674,7 +674,9 @@ var DEFAULT_SETTINGS = {
   // 移动端默认页为 custom 时打开的路径（相对库根目录）
   mobileCustomPath: "",
   // 移动端底部入口显示控制：首页始终显示，其余四项可在设置里关掉
-  mobileTabs: { home: true, todo: true, inbox: true, notes: true, canvas: true }
+  mobileTabs: { home: true, todo: true, inbox: true, notes: true, canvas: true },
+  // 5 个内置页面的自定义名称（首页/待办/收集箱/卡片笔记/画布）；留空则用默认名
+  moduleNames: { home: "", todo: "", inbox: "", notes: "", canvas: "" }
 };
 var ACTIVE_STATUSES = [
   "active",
@@ -3789,31 +3791,36 @@ var NovalView = class extends ItemView {
     this.render();
   }
   /* ---------------- 移动端 ---------------- */
+  /** 内置页面名称：优先取用户自定义（moduleNames），留空回退默认。桌面/移动通用。 */
+  moduleName(id) {
+    const defaults = {
+      home: "\u9996\u9875", todo: "\u5F85\u529E", inbox: "\u6536\u96C6\u7BB1",
+      notes: "\u5361\u7247\u7B14\u8BB0", canvas: "\u753B\u5E03"
+    };
+    const custom = (this.plugin.settings && this.plugin.settings.moduleNames || {})[id];
+    return (custom && String(custom).trim()) || defaults[id] || "";
+  }
   isMobileView() {
     try { return !!(Platform && Platform.isMobile); } catch (e) { return false; }
   }
   /** 移动端顶部标题栏 + 底部 5 标签导航（桌面端完全不渲染） */
   renderMobileChrome(root) {
     const activeId = this._previewFile ? "" : this.active;
-    const titles = {
-      home: "\u9996\u9875", todo: "\u5F85\u529E", inbox: "\u6536\u96C6\u7BB1",
-      notes: "\u5361\u7247\u7B14\u8BB0", canvas: "\u753B\u5E03"
-    };
-    // 顶部应用栏：绿色 N brand 方块 + 当前页名 + 设置齿轮（和原型一致）
+    // 顶部应用栏：页面名取自定义名称（moduleName，留空回退默认）
     const top = root.createDiv({ cls: "cl-mtop" });
     top.createDiv({ cls: "cl-mbrand", text: "N" });
     const topTitle = top.createDiv({ cls: "cl-mtop-title" });
-    if (titles[activeId]) topTitle.createSpan({ cls: "cl-mtop-page", text: titles[activeId] });
+    if (activeId) topTitle.createSpan({ cls: "cl-mtop-page", text: this.moduleName(activeId) });
     const gear = top.createDiv({ cls: "cl-mtop-gear", attr: { role: "button", tabindex: "0", "aria-label": "\u8BBE\u7F6E" } });
     setIcon(gear, "settings");
     gear.onclick = () => this.openSettings();
-    // 底部 5 标签（图标与原型一致：home / check-square / inbox / file-text / monitor）
+    // 底部 5 标签（图标与原型一致：home / check-square / inbox / file-text / monitor），标签名可自定义
     const tabs = [
-      { id: "home", label: "\u9996\u9875", icon: "home" },
-      { id: "todo", label: "\u5F85\u529E", icon: "check-square" },
-      { id: "inbox", label: "\u6536\u96C6\u7BB1", icon: "inbox" },
-      { id: "notes", label: "\u5361\u7247\u7B14\u8BB0", icon: "file-text" },
-      { id: "canvas", label: "\u753B\u5E03", icon: "monitor" }
+      { id: "home", label: this.moduleName("home"), icon: "home" },
+      { id: "todo", label: this.moduleName("todo"), icon: "check-square" },
+      { id: "inbox", label: this.moduleName("inbox"), icon: "inbox" },
+      { id: "notes", label: this.moduleName("notes"), icon: "file-text" },
+      { id: "canvas", label: this.moduleName("canvas"), icon: "monitor" }
     ];
     const bar = root.createDiv({ cls: "cl-mtabs" });
     const tabSetting = Object.assign(
@@ -4016,7 +4023,8 @@ var NovalView = class extends ItemView {
     const page = el.createDiv({ cls: "cl-mhome" });
     /* Hero */
     const hero = page.createDiv({ cls: "cl-mhero" });
-    hero.createDiv({ cls: "cl-mhero-greet", text: this._mGreet() + "，" + (this.plugin.settings.authorName || "Lei") });
+    // 「晚上好，XXX」里的 XXX 引用工作台名称变量（桌面/移动统一）
+    hero.createDiv({ cls: "cl-mhero-greet", text: this._mGreet() + "，" + (this.plugin.settings.workspaceName || "\u4E2A\u4EBA\u5DE5\u4F5C\u53F0") });
     hero.createDiv({ cls: "cl-mhero-date", text: this._mDateLine() });
     const cap = hero.createDiv({ cls: "cl-mhero-cap" });
     setIcon(cap.createSpan({ cls: "cl-mhero-capico" }), "plus");
@@ -4567,13 +4575,13 @@ var NovalView = class extends ItemView {
     };
     const overview = group("OVERVIEW");
     addItem(overview, {
-      label: "\u9996\u9875",
+      label: this.moduleName("home"),
       icon: "home",
       active: this.active === "home",
       onClick: () => this.go("home")
     });
     const todoItem = addItem(overview, {
-      label: "\u5F85\u529E",
+      label: this.moduleName("todo"),
       icon: "check-square",
       active: this.active === "todo",
       navKey: "todo",
@@ -4581,7 +4589,7 @@ var NovalView = class extends ItemView {
     });
     this._todoNavItem = todoItem;
     const inboxItem = addItem(overview, {
-      label: "\u6536\u96C6\u7BB1",
+      label: this.moduleName("inbox"),
       icon: "inbox",
       active: this.active === "inbox",
       count: this.inboxFiles().length,
@@ -4649,7 +4657,7 @@ var NovalView = class extends ItemView {
     }
     const workspace = group("WORKSPACE");
     addItem(workspace, {
-      label: "\u753B\u5E03",
+      label: this.moduleName("canvas"),
       icon: "presentation",
       active: this.active === "canvas",
       count: this.boardCount(),
@@ -4657,7 +4665,7 @@ var NovalView = class extends ItemView {
       onClick: () => this.go("canvas")
     });
     const cardsItem = addItem(workspace, {
-      label: "\u5361\u7247\u7B14\u8BB0",
+      label: this.moduleName("notes"),
       icon: "sticky-note",
       active: this.active === "notes",
       count: this._cardCount || 0,
@@ -7326,6 +7334,34 @@ var NovalSettingTab = class extends PluginSettingTab {
         });
       })
     );
+    /* ---------------- 页面名称自定义 ---------------- */
+    new Setting(containerEl).setName("\u9875\u9762\u540D\u79F0\u81EA\u5B9A\u4E49").setDesc(
+      "\u81EA\u5B9A\u4E49\u9996\u9875\u3001\u5F85\u529E\u3001\u6536\u96C6\u7BB1\u3001\u5361\u7247\u7B14\u8BB0\u3001\u753B\u5E03\u7684\u663E\u793A\u540D\u79F0\u3002\u7559\u7A7A\u5219\u4F7F\u7528\u9ED8\u8BA4\u540D\u79F0\u3002\u540C\u6B65\u751F\u6548\u4E8E\u684C\u9762\u7AEF\u5BFC\u822A\u4E0E\u79FB\u52A8\u7AEF\u9875\u9760\u3001\u5E95\u90E8\u5165\u53E3\u3002"
+    ).setHeading();
+    if (!this.plugin.settings.moduleNames) {
+      this.plugin.settings.moduleNames = { home: "", todo: "", inbox: "", notes: "", canvas: "" };
+    }
+    [
+      ["home", "\u9996\u9875"],
+      ["todo", "\u5F85\u529E"],
+      ["inbox", "\u6536\u96C6\u7BB1"],
+      ["notes", "\u5361\u7247\u7B14\u8BB0"],
+      ["canvas", "\u753B\u5E03"]
+    ].forEach(([key, def]) => {
+      new Setting(containerEl)
+        .setName("\u540D\u79F0\u00B7" + def)
+        .setDesc("\u7559\u7A7A\u5219\u4F7F\u7528\u9ED8\u8BA4\u540D\u79F0\u300C" + def + "\u300D\u3002")
+        .addText((text) => {
+          text.setPlaceholder(def).setValue(this.plugin.settings.moduleNames[key] || "").onChange(async (value) => {
+            this.plugin.settings.moduleNames[key] = String(value || "").trim();
+            await this.plugin.persistSettings();
+            // 强制整页重绘：canvas/notes 页的 refresh() 会提前返回，不刷新顶部/底部 chrome
+            this.app.workspace.getLeavesOfType(VIEW_TYPE).forEach((leaf) => {
+              if (leaf.view && leaf.view.render) leaf.view.render();
+            });
+          });
+        });
+    });
     /* ---------------- 移动端 ---------------- */
     new Setting(containerEl).setName("\u79FB\u52A8\u7AEF").setHeading();
     new Setting(containerEl)
@@ -7561,6 +7597,10 @@ module.exports = class NovalPlugin extends Plugin {
   async onload() {
     const saved = await this.readHostData();
     this.settings = Object.assign({}, DEFAULT_SETTINGS, saved);
+    // moduleNames 逐键合并：老配置可能缺字段，逐键补默认值避免 undefined
+    this.settings.moduleNames = Object.assign(
+      {}, DEFAULT_SETTINGS.moduleNames, this.settings.moduleNames || {}
+    );
     let settingsDirty = false;
     if (!Array.isArray(this.settings.modules)) {
       this.settings.modules = [];
@@ -8265,6 +8305,10 @@ module.exports = class NovalPlugin extends Plugin {
     data.mobileTabs = Object.assign(
       { home: true, todo: true, inbox: true, notes: true, canvas: true },
       this.settings.mobileTabs || {}
+    );
+    data.moduleNames = Object.assign(
+      { home: "", todo: "", inbox: "", notes: "", canvas: "" },
+      this.settings.moduleNames || {}
     );
     await this.writeHostData();
   }
