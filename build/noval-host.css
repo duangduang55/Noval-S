@@ -8155,6 +8155,86 @@ body:has(.workspace-leaf.mod-active .noval-view) .mobile-toolbar,
   font-size: 11.5px;
   color: var(--m-faint);
 }
+/* 移动端收集箱：收录范围条 + 卡片列表（对齐原型） */
+.is-mobile-view .cl-m-inbox {
+  padding: 4px 0 16px;
+}
+.is-mobile-view .cl-m-inbox .inbox-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+.is-mobile-view .cl-m-inbox .inbox-top .scope {
+  flex: 1;
+  font-size: 12px;
+  color: var(--m-ink-2);
+  background: var(--m-card);
+  border: 1px solid var(--m-line);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+.is-mobile-view .cl-m-inbox .inbox-item {
+  background: var(--m-card);
+  border: 1px solid var(--m-line);
+  border-radius: var(--radius, 14px);
+  padding: 13px;
+  margin-bottom: 10px;
+}
+.is-mobile-view .cl-m-inbox .inbox-item .it-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.is-mobile-view .cl-m-inbox .inbox-item .it-h .it-ico {
+  display: inline-flex;
+  color: var(--tint-4, var(--m-accent));
+}
+.is-mobile-view .cl-m-inbox .inbox-item .it-h .it-ico svg {
+  width: 15px;
+  height: 15px;
+}
+.is-mobile-view .cl-m-inbox .inbox-item .it-t {
+  font-size: 13.5px;
+  font-weight: 600;
+  flex: 1;
+  color: var(--m-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.is-mobile-view .cl-m-inbox .inbox-item .it-p {
+  font-size: 11px;
+  color: var(--m-faint);
+  margin-top: 6px;
+  word-break: break-all;
+}
+.is-mobile-view .cl-m-inbox .inbox-item .it-a {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.is-mobile-view .cl-m-inbox .inbox-item .it-a button {
+  font-size: 11.5px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid var(--m-line);
+  background: var(--m-paper, #fbfcf8);
+  color: var(--m-ink-2);
+}
+.is-mobile-view .cl-m-inbox .inbox-item .it-a button.pri {
+  background: var(--m-accent);
+  color: #fff;
+  border-color: var(--m-accent);
+}
+.is-mobile-view .cl-m-inbox .cl-m-empty {
+  text-align: center;
+  color: var(--m-faint);
+  font-size: 13px;
+  padding: 40px 16px;
+}
 /* 卡片笔记：移动端已有右下角「+」作为添加入口，页面内的记录输入框不再需要 */
 .is-mobile-view .cl-notes-panel .qm-composer,
 .is-mobile-view .cl-notes-panel .cl-notes-composer {
