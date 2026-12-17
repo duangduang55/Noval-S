@@ -25709,15 +25709,258 @@ var NovalView = class extends ItemView {
     setIcon(fab, "plus");
     fab.onclick = () => this.mobileQuickCreate(activeId);
   }
-  /** 移动端 FAB：新建速记（打开笔记页并把光标落到速记输入框） */
+  /** 移动端 FAB：底部抽屉式速记面板（#标签 + 卡片/待办切换） */
   mobileQuickCreate(page) {
-    if (page !== "notes") this.go("notes");
-    window.setTimeout(() => {
-      const composer = document.querySelector(
-        ".noval-view .cl-notes-panel .qm-composer textarea, .noval-view .cl-notes-panel textarea"
-      );
-      if (composer && composer.focus) composer.focus();
-    }, 80);
+    if (document.querySelector(".cl-msheet")) return;
+    const sheet = document.body.createDiv({ cls: "cl-msheet" });
+    const bd = sheet.createDiv({ cls: "cl-msheet-bd" });
+    const panel = sheet.createDiv({ cls: "cl-msheet-panel" });
+    panel.createDiv({ cls: "cl-msheet-handle" });
+    panel.createDiv({ cls: "cl-msheet-title", text: "\u5FEB\u901F\u8BB0\u5F55" });
+    let mode = "card";
+    const seg = panel.createDiv({ cls: "cl-msheet-seg" });
+    const cardBtn = seg.createEl("button", { cls: "is-on", text: "\u5361\u7247" });
+    const todoBtn = seg.createEl("button", { text: "\u5F85\u529E" });
+    const textarea = panel.createEl("textarea", {
+      cls: "cl-msheet-text",
+      attr: { rows: "4", placeholder: "\u8BB0\u4E00\u6761\uFF0C\u56DE\u8F66\u5B58\u8FDB\u5361\u7247\u5E93\u2026", spellcheck: "false" }
+    });
+    const tagRow = panel.createDiv({ cls: "cl-msheet-tagrow" });
+    tagRow.createSpan({ cls: "cl-msheet-hash", text: "#" });
+    const tagInput = tagRow.createEl("input", {
+      cls: "cl-msheet-taginput",
+      attr: { type: "text", placeholder: "\u6807\u7B7E\uFF0C\u7A7A\u683C\u5206\u9694\uFF0C\u5982 \u9605\u8BFB \u7075\u611F" }
+    });
+    const foot = panel.createDiv({ cls: "cl-msheet-foot" });
+    const cancel = foot.createEl("button", { cls: "cl-msheet-cancel", text: "\u53D6\u6D88" });
+    const save = foot.createEl("button", { cls: "cl-msheet-save", text: "\u4FDD\u5B58" });
+    cardBtn.onclick = () => {
+      mode = "card";
+      cardBtn.addClass("is-on");
+      todoBtn.removeClass("is-on");
+      textarea.setAttribute("placeholder", "\u8BB0\u4E00\u6761\uFF0C\u56DE\u8F66\u5B58\u8FDB\u5361\u7247\u5E93\u2026");
+    };
+    todoBtn.onclick = () => {
+      mode = "todo";
+      todoBtn.addClass("is-on");
+      cardBtn.removeClass("is-on");
+      textarea.setAttribute("placeholder", "\u6BCF\u884C\u4E00\u6761\u5F85\u529E\uFF0C\u56DE\u8F66\u4FDD\u5B58\u2026");
+    };
+    const close = () => sheet.remove();
+    bd.onclick = close;
+    cancel.onclick = close;
+    const tagSuffix = () => {
+      const raw = String(tagInput.value || "").trim();
+      if (!raw) return "";
+      return " " + raw.split(/[\s,，]+/).filter(Boolean).map((t) => "#" + t.replace(/^#/, "")).join(" ");
+    };
+    const submit = async () => {
+      const text = String(textarea.value || "").trim();
+      if (!text) {
+        textarea.focus();
+        return;
+      }
+      save.setAttribute("disabled", "true");
+      try {
+        if (mode === "card") {
+          const notes = this.plugin.childPlugins && this.plugin.childPlugins[NOTES_ID];
+          if (notes && typeof notes.appendCard === "function") {
+            const ok = await notes.appendCard(text + tagSuffix());
+            if (!ok) new Notice("\u6CA1\u6709\u8BB0\u4E0B\u6765");
+          } else {
+            this.quickCapture();
+          }
+        } else {
+          const lines = text.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+          const suffix = tagSuffix();
+          for (const line of lines) await this.addTodoItem(line.slice(0, 200) + suffix);
+          new Notice("\u5DF2\u52A0\u5165 " + lines.length + " \u6761\u5F85\u529E");
+        }
+        close();
+        window.setTimeout(() => this.refresh(), 260);
+      } catch (e) {
+        new Notice("\u4FDD\u5B58\u5931\u8D25\uFF1A" + (e && e.message ? e.message : e));
+        save.removeAttribute("disabled");
+      }
+    };
+    save.onclick = () => void submit();
+    textarea.addEventListener("keydown", (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
+        ev.preventDefault();
+        void submit();
+      }
+    });
+    window.setTimeout(() => textarea.focus(), 60);
+  }
+  /* ============ 移动端专属页面渲染（对齐交互原型） ============ */
+  _mGreet() {
+    const h = (/* @__PURE__ */ new Date()).getHours();
+    if (h < 6) return "\u591C\u6DF1\u4E86";
+    if (h < 11) return "\u65E9\u4E0A\u597D";
+    if (h < 14) return "\u4E2D\u5348\u597D";
+    if (h < 18) return "\u4E0B\u5348\u597D";
+    return "\u665A\u4E0A\u597D";
+  }
+  _mDateLine() {
+    const n = /* @__PURE__ */ new Date();
+    const wk = ["\u65E5", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D"][n.getDay()];
+    return n.getMonth() + 1 + " \u6708 " + n.getDate() + " \u65E5 \xB7 \u661F\u671F" + wk;
+  }
+  _mRelDate(dateStr) {
+    if (!dateStr) return "";
+    const today = todoDayKey();
+    const d = /* @__PURE__ */ new Date();
+    d.setDate(d.getDate() - 1);
+    const yest = todoDayKey(d);
+    if (dateStr === today) return "\u4ECA\u5929";
+    if (dateStr === yest) return "\u6628\u5929";
+    return dateStr.slice(5).replace("-", "-");
+  }
+  async renderMobileHome(el) {
+    el.addClass("cl-m-page");
+    const page = el.createDiv({ cls: "cl-mhome" });
+    const hero = page.createDiv({ cls: "cl-mhero" });
+    hero.createDiv({ cls: "cl-mhero-greet", text: this._mGreet() + "\uFF0C" + (this.plugin.settings.authorName || "Lei") });
+    hero.createDiv({ cls: "cl-mhero-date", text: this._mDateLine() });
+    const cap = hero.createDiv({ cls: "cl-mhero-cap" });
+    setIcon(cap.createSpan({ cls: "cl-mhero-capico" }), "plus");
+    cap.createSpan({ text: "\u70B9\u53F3\u4E0B + \u8BB0\u4E00\u6761\u901F\u8BB0" });
+    const statRow = page.createDiv({ cls: "cl-mstats" });
+    const [todoData, cardFiles] = await Promise.all([this.loadTodoData(), Promise.resolve().then(() => {
+      const notes = this.plugin.childPlugins && this.plugin.childPlugins[NOTES_ID];
+      return notes && typeof notes.readAllCards === "function" ? notes.readAllCards() : [];
+    })]);
+    const todayKey = todoDayKey();
+    const todaySection = todoData.sections.find((s) => s.day === todayKey);
+    const todayItems = todaySection ? todaySection.items : [];
+    const openCount = todayItems.filter((i) => !i.done).length;
+    const inboxCount = this.inboxFiles().length;
+    [["" + openCount, "\u4ECA\u65E5\u5F85\u529E"], ["" + this.getBoardFiles().length, "\u753B\u5E03"], ["" + cardFiles.length, "\u5361\u7247"]].forEach(([n, l]) => {
+      const stat = statRow.createDiv({ cls: "cl-mstat" });
+      stat.createDiv({ cls: "cl-mstat-n", text: n });
+      stat.createDiv({ cls: "cl-mstat-l", text: l });
+    });
+    const tSec = page.createDiv({ cls: "cl-msec" });
+    const tHead = tSec.createDiv({ cls: "cl-msec-head" });
+    tHead.createSpan({ text: "\u4ECA\u65E5\u5F85\u529E" });
+    tHead.createSpan({ cls: "cl-msec-more", text: "\u67E5\u770B\u5168\u90E8 \u203A" }).onclick = () => this.go("todo");
+    const tCard = tSec.createDiv({ cls: "cl-mcard" });
+    if (!todayItems.length) {
+      tCard.createDiv({ cls: "cl-mempty", text: "\u4ECA\u5929\u8FD8\u6CA1\u6709\u5F85\u529E\uFF0C\u70B9\u53F3\u4E0B + \u6DFB\u52A0" });
+    } else {
+      todayItems.slice(0, 5).forEach((it) => {
+        const row = tCard.createDiv({ cls: "cl-mmini" + (it.done ? " is-done" : "") });
+        row.createSpan({ cls: "cl-mmini-dot" });
+        row.createSpan({ cls: "cl-mmini-t", text: it.text });
+        const meta = it.meta || {};
+        row.createSpan({ cls: "cl-mmini-meta", text: meta.priority || this._mRelDate(it.day) });
+      });
+    }
+    const cSec = page.createDiv({ cls: "cl-msec" });
+    const cHead = cSec.createDiv({ cls: "cl-msec-head" });
+    cHead.createSpan({ text: "\u6700\u8FD1\u5361\u7247" });
+    cHead.createSpan({ cls: "cl-msec-more", text: "\u5168\u90E8 \u203A" }).onclick = () => this.go("notes");
+    const cCard = cSec.createDiv({ cls: "cl-mcard" });
+    const recent = cardFiles.slice(0, 4);
+    if (!recent.length) {
+      cCard.createDiv({ cls: "cl-mempty", text: "\u8FD8\u6CA1\u6709\u5361\u7247\uFF0C\u70B9\u53F3\u4E0B + \u8BB0\u4E00\u6761" });
+    } else {
+      recent.forEach((c, i) => {
+        const row = cCard.createDiv({ cls: "cl-mmini" });
+        row.createSpan({ cls: "cl-mmini-dot mdot-" + i % 3 });
+        const title = String(c.body || "").split("\n")[0].slice(0, 24) || "\u672A\u547D\u540D\u5361\u7247";
+        row.createSpan({ cls: "cl-mmini-t", text: title });
+        row.createSpan({ cls: "cl-mmini-meta", text: this._mRelDate(c.date) });
+        row.onclick = () => this.go("notes");
+      });
+    }
+  }
+  async renderMobileTodo(el) {
+    el.addClass("cl-m-page");
+    const page = el.createDiv({ cls: "cl-mtodo" });
+    const seg = page.createDiv({ cls: "cl-mseg" });
+    let filter = this._todoPageFilter || "today";
+    const filters = [["today", "\u4ECA\u5929"], ["week", "\u672C\u5468"], ["all", "\u672A\u5B8C\u6210"], ["done", "\u5DF2\u5B8C\u6210"]];
+    const btns = {};
+    filters.forEach(([key, label]) => {
+      const b = seg.createEl("button", { cls: key === filter ? "is-on" : "", text: label });
+      b.onclick = () => {
+        filter = key;
+        this._todoPageFilter = key;
+        Object.keys(btns).forEach((k) => btns[k].toggleClass("is-on", k === key));
+        void draw();
+      };
+      btns[key] = b;
+    });
+    const list = page.createDiv({ cls: "cl-mtodo-list" });
+    const makeItem = (it, container) => {
+      const row = container.createDiv({ cls: "cl-mtodo-item" + (it.done ? " is-done" : "") });
+      const chk = row.createDiv({ cls: "cl-mtodo-chk" });
+      if (it.done) setIcon(chk, "check");
+      chk.onclick = () => void this.toggleTodoItem(it).then(() => void draw());
+      const body = row.createDiv({ cls: "cl-mtodo-body" });
+      const meta = it.meta || {};
+      body.createDiv({ cls: "cl-mtodo-tt", text: meta.body || it.text });
+      const tags = body.createDiv({ cls: "cl-mtodo-tags" });
+      if (meta.priority) tags.createSpan({ cls: "cl-mtag hi", text: "!" + meta.priority });
+      (meta.tags || []).forEach((t) => tags.createSpan({ cls: "cl-mtag", text: t.startsWith("#") ? t : "#" + t }));
+    };
+    const draw = async () => {
+      const data = await this.loadTodoData();
+      list.empty();
+      const todayKey = todoDayKey();
+      const d = /* @__PURE__ */ new Date();
+      d.setDate(d.getDate() - 1);
+      const yestKey = todoDayKey(d);
+      const weekStart = /* @__PURE__ */ new Date();
+      weekStart.setDate(weekStart.getDate() - 6);
+      const weekKey = todoDayKey(weekStart);
+      let sections = data.sections.slice();
+      if (filter === "today") sections = sections.filter((s) => s.day === todayKey);
+      else if (filter === "week") sections = sections.filter((s) => s.day >= weekKey);
+      else if (filter === "all") sections = sections.map((s) => Object.assign({}, s, { items: s.items.filter((i) => !i.done) })).filter((s) => s.items.length);
+      else if (filter === "done") sections = sections.map((s) => Object.assign({}, s, { items: s.items.filter((i) => i.done) })).filter((s) => s.items.length);
+      if (!sections.length) {
+        list.createDiv({ cls: "cl-mempty", text: "\u8FD9\u91CC\u8FD8\u6CA1\u6709\u5F85\u529E" });
+        return;
+      }
+      sections.forEach((sec) => {
+        const label = sec.day === todayKey ? "\u4ECA\u5929" : sec.day === yestKey ? "\u6628\u5929" : this._mRelDate(sec.day);
+        list.createDiv({ cls: "cl-mdayhead", text: label + " \xB7 " + sec.day.slice(5) });
+        const card = list.createDiv({ cls: "cl-mcard" });
+        sec.items.forEach((it) => makeItem(it, card));
+      });
+    };
+    await draw();
+  }
+  renderMobileCanvas(el) {
+    el.addClass("cl-m-page");
+    const page = el.createDiv({ cls: "cl-mcanvas" });
+    const head = page.createDiv({ cls: "cl-msec-head" });
+    head.createSpan({ text: "\u6211\u7684\u753B\u5E03" });
+    head.createSpan({ cls: "cl-msec-more", text: "\u65B0\u5EFA \u203A" }).onclick = () => {
+      const board = this.plugin.childPlugins && this.plugin.childPlugins[BOARD_ID];
+      if (board && typeof board.createBoard === "function") void board.createBoard();
+      else this.go("canvas");
+    };
+    const boards = this.getBoardFiles();
+    if (!boards.length) {
+      page.createDiv({ cls: "cl-mempty", text: "\u8FD8\u6CA1\u6709\u753B\u5E03\uFF0C\u70B9\u4E0A\u65B9\u300C\u65B0\u5EFA\u300D\u521B\u5EFA" });
+      return;
+    }
+    boards.forEach((f, i) => {
+      const card = page.createDiv({ cls: "cl-mboard" });
+      const thumb = card.createDiv({ cls: "cl-mboard-thumb b" + i % 3 });
+      thumb.createEl("i", { cls: "n1" });
+      thumb.createEl("i", { cls: "n2" });
+      thumb.createEl("i", { cls: "n3" });
+      const meta = card.createDiv({ cls: "cl-mboard-meta" });
+      meta.createDiv({ cls: "cl-mboard-bt", text: f.basename });
+      const days = Math.floor((Date.now() - f.stat.mtime) / 864e5);
+      const rel = days <= 0 ? "\u4ECA\u5929" : days === 1 ? "\u6628\u5929" : days < 7 ? days + " \u5929\u524D" : f.stat.mtime ? new Date(f.stat.mtime).toLocaleDateString() : "";
+      meta.createDiv({ cls: "cl-mboard-bm", text: rel + "\u66F4\u65B0" });
+      card.onclick = () => this.openFile(f);
+    });
   }
   /** 移动端启动后切到默认页；custom 时打开指定笔记 */
   applyMobileDefault() {
@@ -25977,23 +26220,28 @@ var NovalView = class extends ItemView {
     restore.onclick = () => this.setNavCollapsed(false);
     if (this.isMobileView()) this.renderMobileChrome(root);
     const scroll = main.createDiv({ cls: "cl-scroll" });
+    const mobile = this.isMobileView();
     if (this._previewFile) {
       this.renderPreview(scroll, this._previewFile);
     } else if (this.active === "inbox") {
       this.renderInbox(scroll);
     } else if (this.active === "canvas") {
-      this.renderCanvas(scroll);
+      if (mobile) this.renderMobileCanvas(scroll);
+      else this.renderCanvas(scroll);
     } else if (this.active === "notes") {
       this.renderNotes(scroll);
     } else if (this.active === "database") {
       this.renderDatabase(scroll);
     } else if (this.active === "todo") {
-      this.renderTodoPage(scroll);
+      if (mobile) this.renderMobileTodo(scroll);
+      else this.renderTodoPage(scroll);
     } else if (this.active === "home") {
-      this.renderHome(scroll);
+      if (mobile) this.renderMobileHome(scroll);
+      else this.renderHome(scroll);
     } else {
       const mod = this.moduleById(this.active);
       if (mod) this.renderModule(scroll, mod);
+      else if (mobile) this.renderMobileHome(scroll);
       else this.renderHome(scroll);
     }
     this.applyLayout();

@@ -3835,16 +3835,264 @@ var NovalView = class extends ItemView {
     setIcon(fab, "plus");
     fab.onclick = () => this.mobileQuickCreate(activeId);
   }
-  /** 移动端 FAB：新建速记（打开笔记页并把光标落到速记输入框） */
+  /** 移动端 FAB：底部抽屉式速记面板（#标签 + 卡片/待办切换） */
   mobileQuickCreate(page) {
-    // 不在卡片笔记页时先切过去，再让笔记面板聚焦输入框
-    if (page !== "notes") this.go("notes");
-    window.setTimeout(() => {
-      const composer = document.querySelector(
-        ".noval-view .cl-notes-panel .qm-composer textarea, .noval-view .cl-notes-panel textarea"
-      );
-      if (composer && composer.focus) composer.focus();
-    }, 80);
+    // 已打开则不再重复弹出
+    if (document.querySelector(".cl-msheet")) return;
+    const sheet = document.body.createDiv({ cls: "cl-msheet" });
+    const bd = sheet.createDiv({ cls: "cl-msheet-bd" });
+    const panel = sheet.createDiv({ cls: "cl-msheet-panel" });
+    panel.createDiv({ cls: "cl-msheet-handle" });
+    panel.createDiv({ cls: "cl-msheet-title", text: "快速记录" });
+
+    // 卡片 / 待办 切换，默认卡片
+    let mode = "card";
+    const seg = panel.createDiv({ cls: "cl-msheet-seg" });
+    const cardBtn = seg.createEl("button", { cls: "is-on", text: "卡片" });
+    const todoBtn = seg.createEl("button", { text: "待办" });
+    const textarea = panel.createEl("textarea", {
+      cls: "cl-msheet-text",
+      attr: { rows: "4", placeholder: "记一条，回车存进卡片库…", spellcheck: "false" }
+    });
+    const tagRow = panel.createDiv({ cls: "cl-msheet-tagrow" });
+    tagRow.createSpan({ cls: "cl-msheet-hash", text: "#" });
+    const tagInput = tagRow.createEl("input", {
+      cls: "cl-msheet-taginput",
+      attr: { type: "text", placeholder: "标签，空格分隔，如 阅读 灵感" }
+    });
+    const foot = panel.createDiv({ cls: "cl-msheet-foot" });
+    const cancel = foot.createEl("button", { cls: "cl-msheet-cancel", text: "取消" });
+    const save = foot.createEl("button", { cls: "cl-msheet-save", text: "保存" });
+
+    cardBtn.onclick = () => {
+      mode = "card";
+      cardBtn.addClass("is-on"); todoBtn.removeClass("is-on");
+      textarea.setAttribute("placeholder", "记一条，回车存进卡片库…");
+    };
+    todoBtn.onclick = () => {
+      mode = "todo";
+      todoBtn.addClass("is-on"); cardBtn.removeClass("is-on");
+      textarea.setAttribute("placeholder", "每行一条待办，回车保存…");
+    };
+
+    const close = () => sheet.remove();
+    bd.onclick = close;
+    cancel.onclick = close;
+
+    const tagSuffix = () => {
+      const raw = String(tagInput.value || "").trim();
+      if (!raw) return "";
+      return " " + raw.split(/[\s,，]+/).filter(Boolean).map((t) => "#" + t.replace(/^#/, "")).join(" ");
+    };
+
+    const submit = async () => {
+      const text = String(textarea.value || "").trim();
+      if (!text) { textarea.focus(); return; }
+      save.setAttribute("disabled", "true");
+      try {
+        if (mode === "card") {
+          const notes = this.plugin.childPlugins && this.plugin.childPlugins[NOTES_ID];
+          if (notes && typeof notes.appendCard === "function") {
+            const ok = await notes.appendCard(text + tagSuffix());
+            if (!ok) new Notice("没有记下来");
+          } else {
+            this.quickCapture();
+          }
+        } else {
+          const lines = text.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+          const suffix = tagSuffix();
+          for (const line of lines) await this.addTodoItem(line.slice(0, 200) + suffix);
+          new Notice("已加入 " + lines.length + " 条待办");
+        }
+        close();
+        window.setTimeout(() => this.refresh(), 260);
+      } catch (e) {
+        new Notice("保存失败：" + (e && e.message ? e.message : e));
+        save.removeAttribute("disabled");
+      }
+    };
+    save.onclick = () => void submit();
+    textarea.addEventListener("keydown", (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") { ev.preventDefault(); void submit(); }
+    });
+    window.setTimeout(() => textarea.focus(), 60);
+  }
+
+  /* ============ 移动端专属页面渲染（对齐交互原型） ============ */
+  _mGreet() {
+    const h = new Date().getHours();
+    if (h < 6) return "夜深了";
+    if (h < 11) return "早上好";
+    if (h < 14) return "中午好";
+    if (h < 18) return "下午好";
+    return "晚上好";
+  }
+  _mDateLine() {
+    const n = new Date();
+    const wk = ["日", "一", "二", "三", "四", "五", "六"][n.getDay()];
+    return n.getMonth() + 1 + " 月 " + n.getDate() + " 日 · 星期" + wk;
+  }
+  _mRelDate(dateStr) {
+    if (!dateStr) return "";
+    const today = todoDayKey();
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    const yest = todoDayKey(d);
+    if (dateStr === today) return "今天";
+    if (dateStr === yest) return "昨天";
+    return dateStr.slice(5).replace("-", "-");
+  }
+  async renderMobileHome(el) {
+    el.addClass("cl-m-page");
+    const page = el.createDiv({ cls: "cl-mhome" });
+    /* Hero */
+    const hero = page.createDiv({ cls: "cl-mhero" });
+    hero.createDiv({ cls: "cl-mhero-greet", text: this._mGreet() + "，" + (this.plugin.settings.authorName || "Lei") });
+    hero.createDiv({ cls: "cl-mhero-date", text: this._mDateLine() });
+    const cap = hero.createDiv({ cls: "cl-mhero-cap" });
+    setIcon(cap.createSpan({ cls: "cl-mhero-capico" }), "plus");
+    cap.createSpan({ text: "点右下 + 记一条速记" });
+
+    /* 统计三连 */
+    const statRow = page.createDiv({ cls: "cl-mstats" });
+    const [todoData, cardFiles] = await Promise.all([this.loadTodoData(), Promise.resolve().then(() => {
+      const notes = this.plugin.childPlugins && this.plugin.childPlugins[NOTES_ID];
+      return notes && typeof notes.readAllCards === "function" ? notes.readAllCards() : [];
+    })]);
+    const todayKey = todoDayKey();
+    const todaySection = todoData.sections.find((s) => s.day === todayKey);
+    const todayItems = todaySection ? todaySection.items : [];
+    const openCount = todayItems.filter((i) => !i.done).length;
+    const inboxCount = this.inboxFiles().length;
+    [["" + openCount, "今日待办"], ["" + this.getBoardFiles().length, "画布"], ["" + cardFiles.length, "卡片"]].forEach(([n, l]) => {
+      const stat = statRow.createDiv({ cls: "cl-mstat" });
+      stat.createDiv({ cls: "cl-mstat-n", text: n });
+      stat.createDiv({ cls: "cl-mstat-l", text: l });
+    });
+
+    /* 今日待办 */
+    const tSec = page.createDiv({ cls: "cl-msec" });
+    const tHead = tSec.createDiv({ cls: "cl-msec-head" });
+    tHead.createSpan({ text: "今日待办" });
+    tHead.createSpan({ cls: "cl-msec-more", text: "查看全部 ›" }).onclick = () => this.go("todo");
+    const tCard = tSec.createDiv({ cls: "cl-mcard" });
+    if (!todayItems.length) {
+      tCard.createDiv({ cls: "cl-mempty", text: "今天还没有待办，点右下 + 添加" });
+    } else {
+      todayItems.slice(0, 5).forEach((it) => {
+        const row = tCard.createDiv({ cls: "cl-mmini" + (it.done ? " is-done" : "") });
+        row.createSpan({ cls: "cl-mmini-dot" });
+        row.createSpan({ cls: "cl-mmini-t", text: it.text });
+        const meta = it.meta || {};
+        row.createSpan({ cls: "cl-mmini-meta", text: meta.priority || this._mRelDate(it.day) });
+      });
+    }
+
+    /* 最近卡片 */
+    const cSec = page.createDiv({ cls: "cl-msec" });
+    const cHead = cSec.createDiv({ cls: "cl-msec-head" });
+    cHead.createSpan({ text: "最近卡片" });
+    cHead.createSpan({ cls: "cl-msec-more", text: "全部 ›" }).onclick = () => this.go("notes");
+    const cCard = cSec.createDiv({ cls: "cl-mcard" });
+    const recent = cardFiles.slice(0, 4);
+    if (!recent.length) {
+      cCard.createDiv({ cls: "cl-mempty", text: "还没有卡片，点右下 + 记一条" });
+    } else {
+      recent.forEach((c, i) => {
+        const row = cCard.createDiv({ cls: "cl-mmini" });
+        row.createSpan({ cls: "cl-mmini-dot mdot-" + (i % 3) });
+        const title = String(c.body || "").split("\n")[0].slice(0, 24) || "未命名卡片";
+        row.createSpan({ cls: "cl-mmini-t", text: title });
+        row.createSpan({ cls: "cl-mmini-meta", text: this._mRelDate(c.date) });
+        row.onclick = () => this.go("notes");
+      });
+    }
+  }
+
+  async renderMobileTodo(el) {
+    el.addClass("cl-m-page");
+    const page = el.createDiv({ cls: "cl-mtodo" });
+    const seg = page.createDiv({ cls: "cl-mseg" });
+    let filter = this._todoPageFilter || "today";
+    const filters = [["today", "今天"], ["week", "本周"], ["all", "未完成"], ["done", "已完成"]];
+    const btns = {};
+    filters.forEach(([key, label]) => {
+      const b = seg.createEl("button", { cls: key === filter ? "is-on" : "", text: label });
+      b.onclick = () => {
+        filter = key; this._todoPageFilter = key;
+        Object.keys(btns).forEach((k) => btns[k].toggleClass("is-on", k === key));
+        void draw();
+      };
+      btns[key] = b;
+    });
+    const list = page.createDiv({ cls: "cl-mtodo-list" });
+
+    const makeItem = (it, container) => {
+      const row = container.createDiv({ cls: "cl-mtodo-item" + (it.done ? " is-done" : "") });
+      const chk = row.createDiv({ cls: "cl-mtodo-chk" });
+      if (it.done) setIcon(chk, "check");
+      chk.onclick = () => void this.toggleTodoItem(it).then(() => void draw());
+      const body = row.createDiv({ cls: "cl-mtodo-body" });
+      const meta = it.meta || {};
+      body.createDiv({ cls: "cl-mtodo-tt", text: meta.body || it.text });
+      const tags = body.createDiv({ cls: "cl-mtodo-tags" });
+      if (meta.priority) tags.createSpan({ cls: "cl-mtag hi", text: "!" + meta.priority });
+      (meta.tags || []).forEach((t) => tags.createSpan({ cls: "cl-mtag", text: t.startsWith("#") ? t : "#" + t }));
+    };
+
+    const draw = async () => {
+      const data = await this.loadTodoData();
+      list.empty();
+      const todayKey = todoDayKey();
+      const d = new Date(); d.setDate(d.getDate() - 1);
+      const yestKey = todoDayKey(d);
+      const weekStart = new Date(); weekStart.setDate(weekStart.getDate() - 6);
+      const weekKey = todoDayKey(weekStart);
+      let sections = data.sections.slice();
+      if (filter === "today") sections = sections.filter((s) => s.day === todayKey);
+      else if (filter === "week") sections = sections.filter((s) => s.day >= weekKey);
+      else if (filter === "all") sections = sections.map((s) => Object.assign({}, s, { items: s.items.filter((i) => !i.done) })).filter((s) => s.items.length);
+      else if (filter === "done") sections = sections.map((s) => Object.assign({}, s, { items: s.items.filter((i) => i.done) })).filter((s) => s.items.length);
+      if (!sections.length) {
+        list.createDiv({ cls: "cl-mempty", text: "这里还没有待办" });
+        return;
+      }
+      sections.forEach((sec) => {
+        const label = sec.day === todayKey ? "今天" : sec.day === yestKey ? "昨天" : this._mRelDate(sec.day);
+        list.createDiv({ cls: "cl-mdayhead", text: label + " · " + sec.day.slice(5) });
+        const card = list.createDiv({ cls: "cl-mcard" });
+        sec.items.forEach((it) => makeItem(it, card));
+      });
+    };
+    await draw();
+  }
+
+  renderMobileCanvas(el) {
+    el.addClass("cl-m-page");
+    const page = el.createDiv({ cls: "cl-mcanvas" });
+    const head = page.createDiv({ cls: "cl-msec-head" });
+    head.createSpan({ text: "我的画布" });
+    head.createSpan({ cls: "cl-msec-more", text: "新建 ›" }).onclick = () => {
+      const board = this.plugin.childPlugins && this.plugin.childPlugins[BOARD_ID];
+      if (board && typeof board.createBoard === "function") void board.createBoard();
+      else this.go("canvas");
+    };
+    const boards = this.getBoardFiles();
+    if (!boards.length) {
+      page.createDiv({ cls: "cl-mempty", text: "还没有画布，点上方「新建」创建" });
+      return;
+    }
+    boards.forEach((f, i) => {
+      const card = page.createDiv({ cls: "cl-mboard" });
+      const thumb = card.createDiv({ cls: "cl-mboard-thumb b" + (i % 3) });
+      thumb.createEl("i", { cls: "n1" }); thumb.createEl("i", { cls: "n2" }); thumb.createEl("i", { cls: "n3" });
+      const meta = card.createDiv({ cls: "cl-mboard-meta" });
+      meta.createDiv({ cls: "cl-mboard-bt", text: f.basename });
+      const days = Math.floor((Date.now() - f.stat.mtime) / 864e5);
+      const rel = days <= 0 ? "今天" : days === 1 ? "昨天" : days < 7 ? days + " 天前" : f.stat.mtime ? new Date(f.stat.mtime).toLocaleDateString() : "";
+      meta.createDiv({ cls: "cl-mboard-bm", text: rel + "更新" });
+      card.onclick = () => this.openFile(f);
+    });
   }
   /** 移动端启动后切到默认页；custom 时打开指定笔记 */
   applyMobileDefault() {
@@ -4105,23 +4353,25 @@ var NovalView = class extends ItemView {
     restore.onclick = () => this.setNavCollapsed(false);
     if (this.isMobileView()) this.renderMobileChrome(root);
     const scroll = main.createDiv({ cls: "cl-scroll" });
+    const mobile = this.isMobileView();
     if (this._previewFile) {
       this.renderPreview(scroll, this._previewFile);
     } else if (this.active === "inbox") {
       this.renderInbox(scroll);
     } else if (this.active === "canvas") {
-      this.renderCanvas(scroll);
+      if (mobile) this.renderMobileCanvas(scroll); else this.renderCanvas(scroll);
     } else if (this.active === "notes") {
       this.renderNotes(scroll);
     } else if (this.active === "database") {
       this.renderDatabase(scroll);
     } else if (this.active === "todo") {
-      this.renderTodoPage(scroll);
+      if (mobile) this.renderMobileTodo(scroll); else this.renderTodoPage(scroll);
     } else if (this.active === "home") {
-      this.renderHome(scroll);
+      if (mobile) this.renderMobileHome(scroll); else this.renderHome(scroll);
     } else {
       const mod = this.moduleById(this.active);
       if (mod) this.renderModule(scroll, mod);
+      else if (mobile) this.renderMobileHome(scroll);
       else this.renderHome(scroll);
     }
     this.applyLayout();

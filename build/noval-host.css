@@ -7840,3 +7840,471 @@ body:has(.workspace-leaf.mod-active .noval-view) .mobile-toolbar,
 .workspace-leaf.mod-active:has(.noval-view.is-mobile-view) > .workspace-leaf-content > .view-header {
   display: none !important;
 }
+
+/* =====================================================================
+   移动端专属页面（首页/待办/画布/抽屉速记/卡片输入框强化）
+   全部在 .is-mobile-view 作用域下，桌面端完全不受影响。
+   ===================================================================== */
+.is-mobile-view .cl-m-page {
+  padding: 4px 16px calc(80px + env(safe-area-inset-bottom, 0px));
+}
+.is-mobile-view .cl-mhero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 22px 20px 20px;
+  margin: 6px 0 18px;
+  background: linear-gradient(135deg, #3f693a, #5c8651 60%, #789b69);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(63, 105, 58, 0.22);
+}
+.is-mobile-view .cl-mhero::after {
+  content: "";
+  position: absolute;
+  right: -28px;
+  top: -32px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.09);
+}
+.is-mobile-view .cl-mhero-greet {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.is-mobile-view .cl-mhero-date {
+  margin-top: 4px;
+  font-size: 13px;
+  opacity: 0.88;
+}
+.is-mobile-view .cl-mhero-cap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.is-mobile-view .cl-mhero-capico {
+  display: inline-flex;
+}
+.is-mobile-view .cl-mhero-capico svg {
+  width: 15px;
+  height: 15px;
+}
+.is-mobile-view .cl-mstats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.is-mobile-view .cl-mstat {
+  background: var(--m-card);
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  padding: 14px 6px;
+  text-align: center;
+}
+.is-mobile-view .cl-mstat-n {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--m-accent);
+  line-height: 1.1;
+}
+.is-mobile-view .cl-mstat-l {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--m-ink-2);
+}
+.is-mobile-view .cl-msec {
+  margin-bottom: 20px;
+}
+.is-mobile-view .cl-msec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 2px 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--m-ink);
+}
+.is-mobile-view .cl-msec-more {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--m-accent);
+}
+.is-mobile-view .cl-mcard {
+  background: var(--m-card);
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.is-mobile-view .cl-mmini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--m-line);
+  font-size: 13.5px;
+}
+.is-mobile-view .cl-mmini:last-child {
+  border-bottom: none;
+}
+.is-mobile-view .cl-mmini-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: var(--m-accent);
+}
+.is-mobile-view .cl-mmini-dot.mdot-1 {
+  background: #b98a3e;
+}
+.is-mobile-view .cl-mmini-dot.mdot-2 {
+  background: #6a8ca8;
+}
+.is-mobile-view .cl-mmini.is-done .cl-mmini-dot {
+  background: var(--m-faint);
+}
+.is-mobile-view .cl-mmini.is-done .cl-mmini-t {
+  color: var(--m-faint);
+  text-decoration: line-through;
+}
+.is-mobile-view .cl-mmini-t {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--m-ink);
+}
+.is-mobile-view .cl-mmini-meta {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--m-faint);
+}
+.is-mobile-view .cl-mempty {
+  padding: 26px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--m-faint);
+}
+/* 待办页 */
+.is-mobile-view .cl-mseg {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 16px;
+  padding: 4px;
+  background: var(--m-card);
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+}
+.is-mobile-view .cl-mseg button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 2px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--m-ink-2);
+  background: transparent;
+}
+.is-mobile-view .cl-mseg button.is-on {
+  background: var(--m-accent-soft);
+  color: var(--m-accent);
+}
+.is-mobile-view .cl-mdayhead {
+  margin: 14px 2px 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--m-ink-2);
+}
+.is-mobile-view .cl-mtodo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--m-line);
+}
+.is-mobile-view .cl-mtodo-item:last-child {
+  border-bottom: none;
+}
+.is-mobile-view .cl-mtodo-chk {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  margin-top: 1px;
+  border: 1.6px solid var(--m-accent);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.is-mobile-view .cl-mtodo-item.is-done .cl-mtodo-chk {
+  background: var(--m-accent);
+}
+.is-mobile-view .cl-mtodo-chk svg {
+  width: 14px;
+  height: 14px;
+}
+.is-mobile-view .cl-mtodo-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.is-mobile-view .cl-mtodo-tt {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--m-ink);
+  word-break: break-word;
+}
+.is-mobile-view .cl-mtodo-item.is-done .cl-mtodo-tt {
+  color: var(--m-faint);
+  text-decoration: line-through;
+}
+.is-mobile-view .cl-mtodo-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.is-mobile-view .cl-mtag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--m-accent-soft);
+  color: var(--m-accent);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.is-mobile-view .cl-mtag.hi {
+  background: #f6e8d8;
+  color: #a4682a;
+}
+/* 画布页 */
+.is-mobile-view .cl-mcanvas .cl-msec-head {
+  margin-top: 8px;
+}
+.is-mobile-view .cl-mboard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  margin-bottom: 12px;
+  background: var(--m-card);
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+}
+.is-mobile-view .cl-mboard-thumb {
+  position: relative;
+  width: 96px;
+  height: 68px;
+  flex: 0 0 96px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #dce8d4, #c3d8b7);
+}
+.is-mobile-view .cl-mboard-thumb.b1 {
+  background: linear-gradient(135deg, #e7dccb, #d3c0a0);
+}
+.is-mobile-view .cl-mboard-thumb.b2 {
+  background: linear-gradient(135deg, #d3dfe8, #b4c9d8);
+}
+.is-mobile-view .cl-mboard-thumb i {
+  position: absolute;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.is-mobile-view .cl-mboard-thumb i.n1 {
+  left: 10px;
+  top: 12px;
+  width: 40px;
+  height: 18px;
+}
+.is-mobile-view .cl-mboard-thumb i.n2 {
+  right: 10px;
+  top: 26px;
+  width: 34px;
+  height: 26px;
+}
+.is-mobile-view .cl-mboard-thumb i.n3 {
+  left: 22px;
+  bottom: 8px;
+  width: 46px;
+  height: 14px;
+}
+.is-mobile-view .cl-mboard-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.is-mobile-view .cl-mboard-bt {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.is-mobile-view .cl-mboard-bm {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--m-faint);
+}
+/* 卡片笔记：强化记录输入框 */
+.is-mobile-view .cl-notes-panel .qm-composer,
+.is-mobile-view .cl-notes-panel .cl-notes-composer {
+  margin: 10px 14px 14px;
+  padding: 12px;
+  border: 1.5px solid var(--m-accent) !important;
+  border-radius: 14px;
+  background: var(--m-card);
+  box-shadow: 0 4px 14px rgba(63, 105, 58, 0.1);
+}
+.is-mobile-view .cl-notes-panel textarea.qm-input {
+  font-size: 14.5px;
+  line-height: 1.5;
+  min-height: 56px;
+}
+.is-mobile-view .cl-notes-panel .qm-composer-foot {
+  margin-top: 8px;
+}
+.is-mobile-view .cl-notes-panel .qm-save {
+  padding: 7px 20px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+/* 底部抽屉式速记面板 */
+.cl-msheet {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: flex-end;
+}
+.cl-msheet-bd {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 28, 18, 0.42);
+  animation: msheet-fade 0.18s ease;
+}
+.cl-msheet-panel {
+  position: relative;
+  width: 100%;
+  background: var(--m-paper, #fbfcf8);
+  border-radius: 22px 22px 0 0;
+  padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
+  animation: msheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes msheet-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes msheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.cl-msheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--m-line, #e6eae0);
+  margin: 2px auto 12px;
+}
+.cl-msheet-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--m-ink, #2f3a2c);
+  margin-bottom: 12px;
+}
+.cl-msheet-seg {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.cl-msheet-seg button {
+  flex: 0 0 auto;
+  padding: 7px 20px;
+  border-radius: 999px;
+  border: 1px solid var(--m-line, #e6eae0);
+  background: var(--m-card, #fff);
+  color: var(--m-ink-2, #5c6a57);
+  font-size: 13px;
+  font-weight: 600;
+}
+.cl-msheet-seg button.is-on {
+  background: var(--m-accent, #3f693a);
+  border-color: var(--m-accent, #3f693a);
+  color: #fff;
+}
+.cl-msheet-text {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--m-line, #e6eae0);
+  border-radius: 12px;
+  background: var(--m-card, #fff);
+  color: var(--m-ink, #2f3a2c);
+  font-size: 14.5px;
+  line-height: 1.5;
+  resize: none;
+}
+.cl-msheet-tagrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px dashed var(--m-line, #e6eae0);
+  border-radius: 12px;
+}
+.cl-msheet-hash {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--m-accent, #3f693a);
+}
+.cl-msheet-taginput {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--m-ink, #2f3a2c);
+  font-size: 13.5px;
+  outline: none;
+}
+.cl-msheet-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+.cl-msheet-foot button {
+  padding: 9px 24px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.cl-msheet-cancel {
+  background: var(--m-card, #fff);
+  border: 1px solid var(--m-line, #e6eae0);
+  color: var(--m-ink-2, #5c6a57);
+}
+.cl-msheet-save {
+  background: var(--m-accent, #3f693a);
+  border: 1px solid var(--m-accent, #3f693a);
+  color: #fff;
+}
+.cl-msheet-save[disabled] {
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-msheet-bd,
+  .cl-msheet-panel {
+    animation: none;
+  }
+}
