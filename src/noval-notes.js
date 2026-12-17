@@ -1957,7 +1957,35 @@ var NovalNotesPanel2 = class {
         }
       },
       { title: "\u590D\u5236\u94FE\u63A5", icon: "link", onClick: () => this.copyRef(card) },
-      { title: "\u7F16\u8F91", icon: "pencil", onClick: () => this.beginEdit(card) },
+      {
+        title: "\u7F16\u8F91",
+        icon: "pencil",
+        onClick: () => {
+          // 移动端沿用右下角「+」的抽屉编辑，锁死在卡片：拆出正文与标签预填
+          if (this.hostView && typeof this.hostView.isMobileView === "function" && this.hostView.isMobileView()) {
+            const sections = NovalBundle2.qmCardSections(String(card.body || ""));
+            const raw = String(sections.original || "");
+            const tags = [];
+            const body = raw.replace(/(^|\s)#([^\s#\[\]()]+)/g, (all, pre, tag) => {
+              tags.push(tag); return pre;
+            }).replace(/[ \t]+$/gm, "").trim();
+            this.hostView.mobileQuickCreate("notes", {
+              title: "\u7F16\u8F91\u5361\u7247",
+              type: "card",
+              body,
+              tags,
+              onSave: async (text, newTags) => {
+                const suffix = newTags.length ? " " + newTags.map((t) => "#" + t).join(" ") : "";
+                const ok = await this.noval.updateCard(card, text + suffix);
+                if (ok) await this.reloadCards();
+                return ok;
+              }
+            });
+            return;
+          }
+          this.beginEdit(card);
+        }
+      },
       { title: "\u8FFD\u52A0", icon: "plus", onClick: () => this.beginAppend(card) },
       {
         title: "AI \u6253\u6807\u7B7E",

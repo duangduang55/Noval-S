@@ -3837,33 +3837,43 @@ var NovalView = class extends ItemView {
     fab.onclick = () => this.mobileQuickCreate(activeId);
   }
   /** 移动端 FAB：底部抽屉式速记面板（#标签 + 卡片/待办切换） */
-  mobileQuickCreate(page) {
+  mobileQuickCreate(page, editOpts) {
     // 已打开则不再重复弹出
     if (document.querySelector(".cl-msheet")) return;
+    // 编辑模式：沿用同一个抽屉，但锁死类型、预填内容与标签，保存走 onSave
+    const editing = !!(editOpts && typeof editOpts.onSave === "function");
     const sheet = document.body.createDiv({ cls: "cl-msheet" });
     const bd = sheet.createDiv({ cls: "cl-msheet-bd" });
     const panel = sheet.createDiv({ cls: "cl-msheet-panel" });
     panel.createDiv({ cls: "cl-msheet-handle" });
-    panel.createDiv({ cls: "cl-msheet-title", text: "快速记录" });
+    panel.createDiv({ cls: "cl-msheet-title", text: editOpts && editOpts.title ? editOpts.title : "快速记录" });
 
-    // 卡片 / 待办 切换，默认卡片
-    let mode = "card";
-    const seg = panel.createDiv({ cls: "cl-msheet-seg" });
+    // 卡片 / 待办 切换，默认卡片；编辑模式锁死在传入类型，不能切换
+    let mode = editing && (editOpts.type === "todo" || editOpts.type === "card") ? editOpts.type : "card";
+    const seg = panel.createDiv({ cls: "cl-msheet-seg" + (editing ? " is-locked" : "") });
     const cardBtn = seg.createEl("button", { cls: "is-on", text: "卡片" });
     const todoBtn = seg.createEl("button", { text: "待办" });
     const textarea = panel.createEl("textarea", {
       cls: "cl-msheet-text",
       attr: { rows: "4", placeholder: "记一条，回车存进卡片库…", spellcheck: "false" }
     });
+    if (editing) {
+      // 编辑模式下把两段都设为目标类型（seg 隐藏，is-on 只影响视觉）
+      cardBtn.toggleClass("is-on", mode === "card");
+      todoBtn.toggleClass("is-on", mode === "todo");
+      textarea.value = String(editOpts.body || "");
+      textarea.setAttribute("placeholder", mode === "card" ? "卡片内容…" : "待办内容…");
+    }
     const tagRow = panel.createDiv({ cls: "cl-msheet-tagrow" });
     tagRow.createSpan({ cls: "cl-msheet-hash", text: "#" });
     const tagInput = tagRow.createEl("input", {
       cls: "cl-msheet-taginput",
       attr: { type: "text", placeholder: "标签，空格分隔，如 阅读 灵感" }
     });
+    if (editing) tagInput.value = (editOpts.tags || []).map((t) => String(t).replace(/^#/, "")).join(" ");
     const foot = panel.createDiv({ cls: "cl-msheet-foot" });
     const cancel = foot.createEl("button", { cls: "cl-msheet-cancel", text: "取消" });
-    const save = foot.createEl("button", { cls: "cl-msheet-save", text: "保存" });
+    const save = foot.createEl("button", { cls: "cl-msheet-save", text: editing ? "保存修改" : "保存" });
 
     // 卡片 / 待办 切换：切换时保持输入框焦点，键盘不缩回、光标留在原处。
     // 移动端点击 <button> 会让按钮抢走焦点导致 textarea 失焦、键盘收起，
@@ -3892,10 +3902,11 @@ var NovalView = class extends ItemView {
     bd.onclick = close;
     cancel.onclick = close;
 
+    const cleanTags = () => String(tagInput.value || "")
+      .split(/[\s,，]+/).map((t) => t.replace(/^#/, "")).filter(Boolean);
     const tagSuffix = () => {
-      const raw = String(tagInput.value || "").trim();
-      if (!raw) return "";
-      return " " + raw.split(/[\s,，]+/).filter(Boolean).map((t) => "#" + t.replace(/^#/, "")).join(" ");
+      const ts = cleanTags();
+      return ts.length ? " " + ts.map((t) => "#" + t).join(" ") : "";
     };
 
     const submit = async () => {
@@ -3903,7 +3914,10 @@ var NovalView = class extends ItemView {
       if (!text) { textarea.focus(); return; }
       save.setAttribute("disabled", "true");
       try {
-        if (mode === "card") {
+        if (editing) {
+          const ok = await editOpts.onSave(text, cleanTags());
+          if (ok === false) { save.removeAttribute("disabled"); return; }
+        } else if (mode === "card") {
           const notes = this.plugin.childPlugins && this.plugin.childPlugins[NOTES_ID];
           if (notes && typeof notes.appendCard === "function") {
             const ok = await notes.appendCard(text + tagSuffix());
@@ -3928,7 +3942,12 @@ var NovalView = class extends ItemView {
     textarea.addEventListener("keydown", (ev) => {
       if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") { ev.preventDefault(); void submit(); }
     });
-    window.setTimeout(() => textarea.focus(), 60);
+    window.setTimeout(() => {
+      textarea.focus();
+      if (editing) {
+        try { textarea.setSelectionRange(textarea.value.length, textarea.value.length); } catch (e) {}
+      }
+    }, 60);
   }
 
   /* ============ 移动端专属页面渲染（对齐交互原型） ============ */
@@ -4088,6 +4107,35 @@ var NovalView = class extends ItemView {
       const tags = body.createDiv({ cls: "cl-mtodo-tags" });
       if (meta.priority) tags.createSpan({ cls: "cl-mtag hi", text: "!" + meta.priority });
       (meta.tags || []).forEach((t) => tags.createSpan({ cls: "cl-mtag", text: t.startsWith("#") ? t : "#" + t }));
+      const ops = row.createDiv({ cls: "cl-mtodo-ops" });
+      const editBtn = ops.createEl("button", { cls: "cl-mtodo-iact", attr: { "aria-label": "编辑待办" } });
+      setIcon(editBtn, "pencil");
+      const migrateBtn = ops.createEl("button", { cls: "cl-mtodo-iact", attr: { "aria-label": "迁移到明天", title: "往后迁移 1 天" } });
+      setIcon(migrateBtn, "calendar-clock");
+      editBtn.onclick = () => {
+        this.mobileQuickCreate("todo", {
+          title: "编辑待办",
+          type: "todo",
+          body: meta.body || it.text,
+          tags: meta.tags || [],
+          onSave: async (text, newTags) => {
+            const pri = meta.priority ? "!" + meta.priority + " " : "";
+            const suffix = newTags.length ? " " + newTags.map((t) => "#" + t).join(" ") : "";
+            const ok = await this.editTodoItem(it, pri + text + suffix);
+            if (ok === false) { new Notice("在待办笔记里没找到这一条"); return false; }
+            void draw();
+            return true;
+          }
+        });
+      };
+      migrateBtn.onclick = () => {
+        const toDay = todoShiftDay(it.day, 1);
+        void this.postponeTodoItem(it, toDay).then((ok) => {
+          if (!ok) new Notice("在待办笔记里没找到这一条");
+          else new Notice("已迁移到 " + toDay);
+          void draw();
+        });
+      };
     };
 
     const draw = async () => {

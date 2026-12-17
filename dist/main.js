@@ -21817,7 +21817,35 @@ var require_noval_notes = __commonJS({
             }
           },
           { title: "\u590D\u5236\u94FE\u63A5", icon: "link", onClick: () => this.copyRef(card) },
-          { title: "\u7F16\u8F91", icon: "pencil", onClick: () => this.beginEdit(card) },
+          {
+            title: "\u7F16\u8F91",
+            icon: "pencil",
+            onClick: () => {
+              if (this.hostView && typeof this.hostView.isMobileView === "function" && this.hostView.isMobileView()) {
+                const sections = NovalBundle2.qmCardSections(String(card.body || ""));
+                const raw = String(sections.original || "");
+                const tags = [];
+                const body = raw.replace(/(^|\s)#([^\s#\[\]()]+)/g, (all, pre, tag) => {
+                  tags.push(tag);
+                  return pre;
+                }).replace(/[ \t]+$/gm, "").trim();
+                this.hostView.mobileQuickCreate("notes", {
+                  title: "\u7F16\u8F91\u5361\u7247",
+                  type: "card",
+                  body,
+                  tags,
+                  onSave: async (text, newTags) => {
+                    const suffix = newTags.length ? " " + newTags.map((t) => "#" + t).join(" ") : "";
+                    const ok = await this.noval.updateCard(card, text + suffix);
+                    if (ok) await this.reloadCards();
+                    return ok;
+                  }
+                });
+                return;
+              }
+              this.beginEdit(card);
+            }
+          },
           { title: "\u8FFD\u52A0", icon: "plus", onClick: () => this.beginAppend(card) },
           {
             title: "AI \u6253\u6807\u7B7E",
@@ -25759,30 +25787,38 @@ var NovalView = class extends ItemView {
     fab.onclick = () => this.mobileQuickCreate(activeId);
   }
   /** 移动端 FAB：底部抽屉式速记面板（#标签 + 卡片/待办切换） */
-  mobileQuickCreate(page) {
+  mobileQuickCreate(page, editOpts) {
     if (document.querySelector(".cl-msheet")) return;
+    const editing = !!(editOpts && typeof editOpts.onSave === "function");
     const sheet = document.body.createDiv({ cls: "cl-msheet" });
     const bd = sheet.createDiv({ cls: "cl-msheet-bd" });
     const panel = sheet.createDiv({ cls: "cl-msheet-panel" });
     panel.createDiv({ cls: "cl-msheet-handle" });
-    panel.createDiv({ cls: "cl-msheet-title", text: "\u5FEB\u901F\u8BB0\u5F55" });
-    let mode = "card";
-    const seg = panel.createDiv({ cls: "cl-msheet-seg" });
+    panel.createDiv({ cls: "cl-msheet-title", text: editOpts && editOpts.title ? editOpts.title : "\u5FEB\u901F\u8BB0\u5F55" });
+    let mode = editing && (editOpts.type === "todo" || editOpts.type === "card") ? editOpts.type : "card";
+    const seg = panel.createDiv({ cls: "cl-msheet-seg" + (editing ? " is-locked" : "") });
     const cardBtn = seg.createEl("button", { cls: "is-on", text: "\u5361\u7247" });
     const todoBtn = seg.createEl("button", { text: "\u5F85\u529E" });
     const textarea = panel.createEl("textarea", {
       cls: "cl-msheet-text",
       attr: { rows: "4", placeholder: "\u8BB0\u4E00\u6761\uFF0C\u56DE\u8F66\u5B58\u8FDB\u5361\u7247\u5E93\u2026", spellcheck: "false" }
     });
+    if (editing) {
+      cardBtn.toggleClass("is-on", mode === "card");
+      todoBtn.toggleClass("is-on", mode === "todo");
+      textarea.value = String(editOpts.body || "");
+      textarea.setAttribute("placeholder", mode === "card" ? "\u5361\u7247\u5185\u5BB9\u2026" : "\u5F85\u529E\u5185\u5BB9\u2026");
+    }
     const tagRow = panel.createDiv({ cls: "cl-msheet-tagrow" });
     tagRow.createSpan({ cls: "cl-msheet-hash", text: "#" });
     const tagInput = tagRow.createEl("input", {
       cls: "cl-msheet-taginput",
       attr: { type: "text", placeholder: "\u6807\u7B7E\uFF0C\u7A7A\u683C\u5206\u9694\uFF0C\u5982 \u9605\u8BFB \u7075\u611F" }
     });
+    if (editing) tagInput.value = (editOpts.tags || []).map((t) => String(t).replace(/^#/, "")).join(" ");
     const foot = panel.createDiv({ cls: "cl-msheet-foot" });
     const cancel = foot.createEl("button", { cls: "cl-msheet-cancel", text: "\u53D6\u6D88" });
-    const save = foot.createEl("button", { cls: "cl-msheet-save", text: "\u4FDD\u5B58" });
+    const save = foot.createEl("button", { cls: "cl-msheet-save", text: editing ? "\u4FDD\u5B58\u4FEE\u6539" : "\u4FDD\u5B58" });
     const switchMode = (next) => {
       mode = next;
       const isCard = next === "card";
@@ -25810,10 +25846,10 @@ var NovalView = class extends ItemView {
     const close = () => sheet.remove();
     bd.onclick = close;
     cancel.onclick = close;
+    const cleanTags = () => String(tagInput.value || "").split(/[\s,，]+/).map((t) => t.replace(/^#/, "")).filter(Boolean);
     const tagSuffix = () => {
-      const raw = String(tagInput.value || "").trim();
-      if (!raw) return "";
-      return " " + raw.split(/[\s,，]+/).filter(Boolean).map((t) => "#" + t.replace(/^#/, "")).join(" ");
+      const ts = cleanTags();
+      return ts.length ? " " + ts.map((t) => "#" + t).join(" ") : "";
     };
     const submit = async () => {
       const text = String(textarea.value || "").trim();
@@ -25823,7 +25859,13 @@ var NovalView = class extends ItemView {
       }
       save.setAttribute("disabled", "true");
       try {
-        if (mode === "card") {
+        if (editing) {
+          const ok = await editOpts.onSave(text, cleanTags());
+          if (ok === false) {
+            save.removeAttribute("disabled");
+            return;
+          }
+        } else if (mode === "card") {
           const notes = this.plugin.childPlugins && this.plugin.childPlugins[NOTES_ID];
           if (notes && typeof notes.appendCard === "function") {
             const ok = await notes.appendCard(text + tagSuffix());
@@ -25851,7 +25893,15 @@ var NovalView = class extends ItemView {
         void submit();
       }
     });
-    window.setTimeout(() => textarea.focus(), 60);
+    window.setTimeout(() => {
+      textarea.focus();
+      if (editing) {
+        try {
+          textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        } catch (e) {
+        }
+      }
+    }, 60);
   }
   /* ============ 移动端专属页面渲染（对齐交互原型） ============ */
   /** 移动端收集箱：对齐原型——收录范围条 + 卡片列表（文件名/路径/归档/删除） */
@@ -25996,6 +26046,38 @@ var NovalView = class extends ItemView {
       const tags = body.createDiv({ cls: "cl-mtodo-tags" });
       if (meta.priority) tags.createSpan({ cls: "cl-mtag hi", text: "!" + meta.priority });
       (meta.tags || []).forEach((t) => tags.createSpan({ cls: "cl-mtag", text: t.startsWith("#") ? t : "#" + t }));
+      const ops = row.createDiv({ cls: "cl-mtodo-ops" });
+      const editBtn = ops.createEl("button", { cls: "cl-mtodo-iact", attr: { "aria-label": "\u7F16\u8F91\u5F85\u529E" } });
+      setIcon(editBtn, "pencil");
+      const migrateBtn = ops.createEl("button", { cls: "cl-mtodo-iact", attr: { "aria-label": "\u8FC1\u79FB\u5230\u660E\u5929", title: "\u5F80\u540E\u8FC1\u79FB 1 \u5929" } });
+      setIcon(migrateBtn, "calendar-clock");
+      editBtn.onclick = () => {
+        this.mobileQuickCreate("todo", {
+          title: "\u7F16\u8F91\u5F85\u529E",
+          type: "todo",
+          body: meta.body || it.text,
+          tags: meta.tags || [],
+          onSave: async (text, newTags) => {
+            const pri = meta.priority ? "!" + meta.priority + " " : "";
+            const suffix = newTags.length ? " " + newTags.map((t) => "#" + t).join(" ") : "";
+            const ok = await this.editTodoItem(it, pri + text + suffix);
+            if (ok === false) {
+              new Notice("\u5728\u5F85\u529E\u7B14\u8BB0\u91CC\u6CA1\u627E\u5230\u8FD9\u4E00\u6761");
+              return false;
+            }
+            void draw();
+            return true;
+          }
+        });
+      };
+      migrateBtn.onclick = () => {
+        const toDay = todoShiftDay(it.day, 1);
+        void this.postponeTodoItem(it, toDay).then((ok) => {
+          if (!ok) new Notice("\u5728\u5F85\u529E\u7B14\u8BB0\u91CC\u6CA1\u627E\u5230\u8FD9\u4E00\u6761");
+          else new Notice("\u5DF2\u8FC1\u79FB\u5230 " + toDay);
+          void draw();
+        });
+      };
     };
     const draw = async () => {
       const data = await this.loadTodoData();

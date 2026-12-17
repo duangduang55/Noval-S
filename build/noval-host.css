@@ -8085,6 +8085,33 @@ body:has(.workspace-leaf.mod-active .noval-view) .mobile-toolbar,
   background: #f6e8d8;
   color: #a4682a;
 }
+/* 移动端待办条目的 编辑 / 迁移 按钮 */
+.is-mobile-view .cl-mtodo-ops {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 4px;
+}
+.is-mobile-view .cl-mtodo-iact {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--m-faint, #9aa493);
+}
+.is-mobile-view .cl-mtodo-iact:active {
+  background: var(--m-accent-soft, #eef2e8);
+  color: var(--m-accent, #3f693a);
+}
+.is-mobile-view .cl-mtodo-iact svg {
+  width: 16px;
+  height: 16px;
+}
 /* 画布页 */
 .is-mobile-view .cl-mcanvas .cl-msec-head {
   margin-top: 8px;
@@ -8311,6 +8338,10 @@ body:has(.workspace-leaf.mod-active .noval-view) .mobile-toolbar,
   background: var(--m-accent, #3f693a);
   border-color: var(--m-accent, #3f693a);
   color: #fff;
+}
+/* 编辑模式下锁死类型：隐藏切换按钮 */
+.cl-msheet-seg.is-locked {
+  display: none;
 }
 .cl-msheet-text {
   width: 100%;
