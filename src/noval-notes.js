@@ -1,4 +1,4 @@
-var { Notice: Notice2, setIcon: setIcon2, TFile } = require("obsidian");
+var { Notice: Notice2, setIcon: setIcon2, TFile, Platform: Platform2 } = require("obsidian");
 var NovalBundle2 = require("../vendor/noval-notes-core.js");
 var { openTagBar, openTagFix, openBatchTag, openTagHealth } = require("./noval-ai-tag.js");
 var ICONS = {
@@ -1690,6 +1690,18 @@ var NovalNotesPanel2 = class {
         onClick: () => this.openSidebar()
       }
     ];
+    /* 移动端不提供「在右侧栏打开」：移动端卡片笔记本就是全屏主界面，
+     * 再开 qm-cards-view 右侧栏会卡住，且移动端没有关闭入口（2026-12-17）。 */
+    const isMobile = (() => {
+      try {
+        if (this.hostView && typeof this.hostView.isMobileView === "function" && this.hostView.isMobileView()) return true;
+        const P = require("obsidian").Platform;
+        return !!(P && P.isMobile);
+      } catch (e) {
+        return false;
+      }
+    })();
+    if (isMobile) items.splice(-2, 2); // 去掉末尾的 separator + 「在右侧栏打开」
     return this.showMenu(items, this.moreBtn);
   }
   /* ---------------- 「更多」菜单（复刻 Noval-S 的 showMenu） ---------------- */

@@ -19861,7 +19861,7 @@ var require_noval_ai_tag = __commonJS({
 // src/noval-notes.js
 var require_noval_notes = __commonJS({
   "src/noval-notes.js"(exports2, module2) {
-    var { Notice: Notice2, setIcon: setIcon2, TFile } = require("obsidian");
+    var { Notice: Notice2, setIcon: setIcon2, TFile, Platform: Platform2 } = require("obsidian");
     var NovalBundle2 = require_noval_notes_core();
     var { openTagBar, openTagFix, openBatchTag, openTagHealth } = require_noval_ai_tag();
     var ICONS = {
@@ -21550,6 +21550,16 @@ var require_noval_notes = __commonJS({
             onClick: () => this.openSidebar()
           }
         ];
+        const isMobile = (() => {
+          try {
+            if (this.hostView && typeof this.hostView.isMobileView === "function" && this.hostView.isMobileView()) return true;
+            const P = require("obsidian").Platform;
+            return !!(P && P.isMobile);
+          } catch (e) {
+            return false;
+          }
+        })();
+        if (isMobile) items.splice(-2, 2);
         return this.showMenu(items, this.moreBtn);
       }
       /* ---------------- 「更多」菜单（复刻 Noval-S 的 showMenu） ---------------- */
@@ -29713,10 +29723,29 @@ module.exports = class NovalPlugin extends Plugin {
   }
   /* 卡片笔记右侧栏的启动恢复。
    * Obsidian 本身会保存工作区布局，但自定义视图注册较晚时可能被丢掉，
-   * 所以这里再用一个布尔标记兜底：上次开着就恢复，上次关了就不动。 */
+   * 所以这里再用一个布尔标记兜底：上次开着就恢复，上次关了就不动。
+   *
+   * 移动端（2026-12-17）：卡片笔记就是全屏主界面，右侧栏 qm-cards-view 在移动端
+   * 没有关闭入口，误触「在右侧栏打开」后会一直卡住、重启也甩不掉。
+   * 因此移动端一律不恢复侧栏；若工作区里残留了旧侧栏叶子，直接关掉并清除标记。 */
   restoreNovalSidebar() {
     this._novalLayoutReady = true;
     const leaves = this.app.workspace.getLeavesOfType(QM_VIEW_TYPE);
+    if (Platform && Platform.isMobile) {
+      if (leaves.length) {
+        for (const leaf of leaves) {
+          try {
+            leaf.detach();
+          } catch (error) {
+          }
+        }
+      }
+      if (this.settings.novalSidebarOpen) {
+        this.settings.novalSidebarOpen = false;
+        this.persistSettings();
+      }
+      return;
+    }
     if (leaves.length) {
       if (!this.settings.novalSidebarOpen) {
         this.settings.novalSidebarOpen = true;
@@ -29730,6 +29759,7 @@ module.exports = class NovalPlugin extends Plugin {
   }
   syncNovalSidebarState() {
     if (!this._novalLayoutReady) return;
+    if (Platform && Platform.isMobile) return;
     const open = this.app.workspace.getLeavesOfType(QM_VIEW_TYPE).length > 0;
     if (open === !!this.settings.novalSidebarOpen) return;
     this.settings.novalSidebarOpen = open;
