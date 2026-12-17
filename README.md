@@ -3,7 +3,7 @@
 > 一个插件，四样东西：**工作台模块视图**、**数据库入口**、**速记卡片**、**画布集**。启用这一个就够了。
 
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.13.0%2B-7c6df2)](https://obsidian.md)
-[![Version](https://img.shields.io/badge/version-0.9.23-blue)](https://github.com/duangduang55/Noval-S/releases)
+[![Version](https://img.shields.io/badge/version-0.9.24-blue)](https://github.com/duangduang55/Noval-S/releases)
 [![Desktop only](https://img.shields.io/badge/platform-desktop-lightgrey)](#)
 
 ## 界面预览
@@ -70,6 +70,10 @@
 需要从源码手动安装的话，到 [Releases](https://github.com/duangduang55/Noval-S/releases) 下载最新版的 `main.js`、`manifest.json`、`styles.css`，放进库目录下的 `.obsidian/plugins/noval-s/`，再到设置里刷新并启用。
 
 ## 更新日志
+
+### 0.9.24
+- **移动端支持**：manifest 开放移动端安装。移动端打开 Obsidian 可自动进入 Noval-S（设置 → 移动端可关闭），默认进入「卡片笔记」，可在设置里改默认页（首页 / 待办 / 收集箱 / 卡片笔记 / 画布 / 自定义笔记路径）。
+- 移动端界面改为底部 5 标签导航（首页 / 待办 / 收集箱 / 卡片笔记 / 画布）+ 顶部标题栏，隐藏桌面侧栏；模块页与数据库页不在移动端提供入口，可用 Obsidian 原生栏进入。
 
 ### 0.9.23
 - 内联预览的面包屑改为 Noval-S 自己的 chip 导航（工作台 / 上级模块 / 当前笔记），点击可回到插件对应目录；不再显示 Obsidian 原生面包屑。

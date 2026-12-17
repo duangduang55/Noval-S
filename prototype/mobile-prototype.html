@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Noval-S Mobile · 原型预览</title>
+<style>
+/* ============================================================
+   Noval-S Mobile 原型
+   视觉语言沿用插件桌面版：Stillpaper 纸感米白 + 苔绿 accent
+   交互：底部 5 标签导航 / 顶部应用栏 / 右下悬浮新建
+   ============================================================ */
+:root{
+  --paper:#fbfcf8;          /* 用户吸管取色的左栏底色 */
+  --paper-2:#f4f6ef;        /* 略深的面板底 */
+  --card:#ffffff;
+  --ink:#2f3a2c;            /* 主文字 */
+  --ink-2:#5c6a57;          /* 次文字 */
+  --faint:#9aa593;          /* 弱文字 */
+  --accent:#3f693a;         /* 用户 Stillpaper accent */
+  --accent-soft:#e7eee3;
+  --line:#e6eae0;
+  --tint-0:#b394af; --tint-1:#e9c77e; --tint-2:#ce7379;
+  --tint-3:#7fa9b6; --tint-4:#5d86a4; --tint-5:#a7be8e;
+  --radius:14px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --font:"LXGW WenKai","LXGW WenKai Mono",-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  font-family:var(--font);
+  background:#dfe3da;
+  color:var(--ink);
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;
+}
+/* ---------- 原型舞台：桌面预览时居中显示一部"手机" ---------- */
+.stage-title{
+  position:fixed;top:18px;left:24px;z-index:5;color:#3a4636;
+  font-size:13px;line-height:1.7;
+}
+.stage-title b{font-size:15px}
+.stage-title span{opacity:.65}
+.phone{
+  position:relative;
+  width:390px;height:844px;
+  background:var(--paper);
+  border-radius:44px;
+  box-shadow:0 24px 70px rgba(20,30,15,.28),0 0 0 10px #2b3229;
+  overflow:hidden;
+  display:flex;flex-direction:column;
+}
+/* ---------- 状态栏 ---------- */
+.statusbar{
+  height:46px;flex:0 0 46px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 26px;font-size:13px;font-weight:600;color:var(--ink);
+}
+.statusbar .sb-r{display:flex;gap:6px;align-items:center}
+.sb-r svg{width:16px;height:16px}
+/* ---------- 顶部应用栏 ---------- */
+.appbar{
+  flex:0 0 auto;
+  padding:6px 20px 12px;
+  display:flex;align-items:center;gap:12px;
+}
+.appbar .brand{
+  width:34px;height:34px;border-radius:10px;
+  background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:16px;flex:0 0 34px;
+}
+.appbar h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.01em;flex:1}
+.appbar .ab-btn{
+  width:38px;height:38px;border-radius:11px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink-2);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.appbar .ab-btn svg{width:19px;height:19px}
+/* ---------- 页面容器 ---------- */
+.pages{flex:1 1 auto;min-height:0;position:relative;overflow:hidden}
+.page{
+  position:absolute;inset:0;
+  padding:4px 18px 18px;
+  overflow-y:auto;overflow-x:hidden;
+  display:none;
+  scrollbar-width:none;
+}
+.page::-webkit-scrollbar{display:none}
+.page.active{display:block}
+/* ---------- 底部标签栏 ---------- */
+.tabbar{
+  flex:0 0 auto;
+  display:flex;
+  padding:8px 8px calc(8px + var(--safe-b));
+  background:var(--card);
+  border-top:1px solid var(--line);
+}
+.tab{
+  flex:1;min-width:0;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 2px;border-radius:12px;cursor:pointer;color:var(--faint);
+  transition:background .15s ease,color .15s ease;
+}
+.tab svg{width:22px;height:22px}
+.tab span{font-size:10.5px;font-weight:600;white-space:nowrap}
+.tab.active{color:var(--accent);background:var(--accent-soft)}
+/* ---------- 悬浮新建 ---------- */
+.fab{
+  position:absolute;right:20px;bottom:22px;z-index:4;
+  width:52px;height:52px;border-radius:16px;
+  background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 20px rgba(63,105,58,.35);cursor:pointer;
+}
+.fab svg{width:24px;height:24px}
+/* ---------- 通用卡片/区段 ---------- */
+.sec-title{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--faint);
+  margin:14px 2px 10px;text-transform:uppercase;
+}
+.sec-title .more{font-size:12px;color:var(--accent);letter-spacing:0;text-transform:none}
+.card{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);padding:14px;margin-bottom:12px;
+}
+/* ========== 首页 ========== */
+.hero{
+  margin:6px 0 16px;padding:18px;
+  border-radius:18px;background:var(--accent);color:#fff;
+}
+.hero .greet{font-size:13px;opacity:.85}
+.hero .date{font-size:22px;font-weight:700;margin-top:3px}
+.hero .cap{
+  margin-top:14px;display:flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.16);border-radius:11px;padding:10px 12px;
+  font-size:12.5px;
+}
+.hero .cap svg{width:16px;height:16px;flex:0 0 16px;opacity:.9}
+.stat-row{display:flex;gap:10px;margin-bottom:6px}
+.stat{
+  flex:1;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);padding:12px;text-align:center;
+}
+.stat .n{font-size:22px;font-weight:700;color:var(--accent)}
+.stat .l{font-size:11px;color:var(--ink-2);margin-top:2px}
+.mini-item{
+  display:flex;align-items:center;gap:10px;padding:10px 2px;
+  border-bottom:1px solid var(--line);font-size:13px;
+}
+.mini-item:last-child{border-bottom:0}
+.mini-item .dot{width:8px;height:8px;border-radius:50%;background:var(--tint-5);flex:0 0 8px}
+.mini-item .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-item .meta{font-size:11px;color:var(--faint)}
+/* ========== 待办 ========== */
+.seg{
+  display:flex;gap:4px;background:var(--paper-2);border-radius:11px;padding:4px;margin:4px 0 14px;
+}
+.seg div{
+  flex:1;text-align:center;padding:7px 0;border-radius:8px;
+  font-size:12px;color:var(--ink-2);cursor:pointer;transition:.15s;
+}
+.seg div.on{background:var(--card);color:var(--accent);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.todo{
+  display:flex;align-items:flex-start;gap:11px;padding:12px 0;
+  border-bottom:1px solid var(--line);
+}
+.todo:last-child{border-bottom:0}
+.todo .chk{
+  width:21px;height:21px;border-radius:7px;border:1.8px solid var(--faint);
+  flex:0 0 21px;margin-top:1px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.todo.done .chk{background:var(--accent);border-color:var(--accent)}
+.todo.done .chk svg{width:13px;height:13px;color:#fff}
+.todo .body{flex:1;min-width:0}
+.todo .tt{font-size:13.5px;line-height:1.5}
+.todo.done .tt{text-decoration:line-through;color:var(--faint)}
+.todo .tags{margin-top:5px;display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:10.5px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.tag.hi{background:#f6e5e5;color:#b85858}
+.day-head{font-size:12px;color:var(--faint);font-weight:700;margin:18px 2px 4px}
+/* ========== 收集箱 ========== */
+.inbox-top{
+  display:flex;align-items:center;gap:8px;margin:4px 0 14px;
+}
+.inbox-top .scope{
+  flex:1;font-size:12px;color:var(--ink-2);background:var(--card);
+  border:1px solid var(--line);border-radius:10px;padding:9px 12px;
+}
+.inbox-item{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:13px;margin-bottom:10px;
+}
+.inbox-item .it-h{display:flex;align-items:center;gap:8px}
+.inbox-item .it-h svg{width:15px;height:15px;color:var(--tint-4)}
+.inbox-item .it-t{font-size:13.5px;font-weight:600;flex:1}
+.inbox-item .it-p{font-size:11px;color:var(--faint);margin-top:6px}
+.inbox-item .it-a{display:flex;gap:8px;margin-top:10px}
+.inbox-item .it-a button{
+  font-size:11.5px;padding:6px 12px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:var(--paper);color:var(--ink-2);
+}
+.inbox-item .it-a button.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* ========== 卡片笔记 ========== */
+.card-search{
+  display:flex;align-items:center;gap:8px;background:var(--card);
+  border:1px solid var(--line);border-radius:11px;padding:10px 13px;margin:4px 0 14px;
+}
+.card-search svg{width:16px;height:16px;color:var(--faint)}
+.card-search input{border:0;outline:0;background:transparent;font-family:var(--font);font-size:13px;flex:1;color:var(--ink)}
+.card-search input::placeholder{color:var(--faint)}
+.card-grid{columns:2;column-gap:11px}
+.note-card{
+  break-inside:avoid;background:var(--card);border:1px solid var(--line);
+  border-radius:13px;padding:13px;margin-bottom:11px;position:relative;
+  border-top:3px solid var(--tint-5);
+}
+.note-card .nc-t{font-size:13.5px;font-weight:700;line-height:1.4}
+.note-card .nc-b{font-size:12px;color:var(--ink-2);line-height:1.6;margin-top:7px}
+.note-card .nc-m{font-size:10.5px;color:var(--faint);margin-top:10px;display:flex;justify-content:space-between}
+.note-card:nth-child(3n+1){border-top-color:var(--tint-0)}
+.note-card:nth-child(3n+2){border-top-color:var(--tint-1)}
+/* ========== 画布 ========== */
+.board{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;margin-bottom:12px;cursor:pointer;
+}
+.board .thumb{height:96px;position:relative;overflow:hidden}
+.board .thumb.b0{background:linear-gradient(135deg,#eef2e8,#dfe8d6)}
+.board .thumb.b1{background:linear-gradient(135deg,#f2eef4,#e6dfe9)}
+.board .thumb.b2{background:linear-gradient(135deg,#f4f1e7,#e9e4d3)}
+.board .thumb i{
+  position:absolute;border-radius:5px;background:rgba(255,255,255,.75);
+  border:1px solid rgba(0,0,0,.05);
+}
+.board .thumb .n1{width:46%;height:34%;left:8%;top:18%}
+.board .thumb .n2{width:38%;height:46%;right:8%;top:30%;background:rgba(63,105,58,.14)}
+.board .thumb .n3{width:26%;height:22%;left:24%;bottom:12%}
+.board .meta{padding:12px 14px}
+.board .meta .bt{font-size:13.5px;font-weight:600}
+.board .meta .bm{font-size:11px;color:var(--faint);margin-top:4px}
+/* ========== 设置页（覆盖层） ========== */
+.settings{
+  position:absolute;inset:0;z-index:8;background:var(--paper);
+  display:none;flex-direction:column;
+}
+.settings.open{display:flex}
+.settings .sh{
+  display:flex;align-items:center;gap:12px;padding:6px 20px 14px;border-bottom:1px solid var(--line);
+}
+.settings .sh .back{
+  width:36px;height:36px;border-radius:10px;border:1px solid var(--line);
+  background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.settings .sh .back svg{width:20px;height:20px}
+.settings .sh h2{font-size:17px;margin:0}
+.settings .sb{flex:1;overflow-y:auto;padding:8px 18px 24px}
+.grp-title{font-size:12px;font-weight:700;color:var(--faint);margin:18px 2px 10px;letter-spacing:.05em}
+.set-row{
+  display:flex;align-items:center;gap:12px;padding:14px;
+  background:var(--card);border:1px solid var(--line);
+  border-radius:12px;margin-bottom:10px;
+}
+.set-row .si{width:34px;height:34px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:0 0 34px}
+.set-row .si svg{width:18px;height:18px}
+.set-row .st{flex:1;min-width:0}
+.set-row .st .t{font-size:13.5px;font-weight:600}
+.set-row .st .d{font-size:11.5px;color:var(--faint);margin-top:3px;line-height:1.5}
+/* switch */
+.switch{width:46px;height:27px;border-radius:999px;background:#d5dbd0;position:relative;flex:0 0 46px;cursor:pointer;transition:.2s}
+.switch.on{background:var(--accent)}
+.switch i{position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on i{left:22px}
+/* select-like options */
+.opts{display:grid;gap:8px;margin-top:6px}
+.opt{
+  display:flex;align-items:center;gap:10px;padding:12px 14px;
+  background:var(--card);border:1.5px solid var(--line);border-radius:12px;cursor:pointer;
+}
+.opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.opt .radio{width:19px;height:19px;border-radius:50%;border:1.8px solid var(--faint);flex:0 0 19px;display:flex;align-items:center;justify-content:center}
+.opt.on .radio{border-color:var(--accent)}
+.opt.on .radio::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.opt .ol{font-size:13.5px;font-weight:600}
+.opt .od{font-size:11px;color:var(--faint);margin-top:2px}
+.opt svg{width:17px;height:17px;color:var(--ink-2)}
+.path-field{
+  margin-top:8px;padding:12px 14px;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;
+}
+.path-field label{font-size:12px;color:var(--ink-2);display:block;margin-bottom:6px}
+.path-field input{
+  width:100%;border:1px solid var(--line);border-radius:9px;
+  padding:10px 12px;font-family:var(--font);font-size:13px;outline:0;color:var(--ink);background:var(--paper);
+}
+.path-field input:focus{border-color:var(--accent)}
+.hint{font-size:11px;color:var(--faint);line-height:1.6;margin:8px 2px 0}
+/* ---------- 原型说明浮标 ---------- */
+.note-badge{
+  position:fixed;bottom:16px;left:24px;z-index:9;background:#2b3229;color:#fff;
+  font-size:11.5px;padding:8px 14px;border-radius:999px;opacity:.85;
+}
+@media(max-width:520px){
+  body{display:block;background:var(--paper)}
+  .stage-title,.note-badge{display:none}
+  .phone{width:100vw;height:100vh;border-radius:0;box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="stage-title">
+  <b>Noval-S Mobile · 交互原型</b><br>
+  <span>点击底部标签 / 顶部设置图标体验 · 仅预览，非最终实现</span>
+</div>
+
+<div class="phone">
+  <!-- 状态栏 -->
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="sb-r">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 20h3v-6H2v6zm5 0h3V9H7v11zm5 0h3V4h-3v16zm5 0h3v-9h-3v9z"/></svg>
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21l10-11a7 7 0 00-10 0L12 11 9 10a7 7 0 00-10 0l13 11z"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 10v4"/></svg>
+    </span>
+  </div>
+
+  <!-- 顶部应用栏 -->
+  <div class="appbar">
+    <div class="brand">N</div>
+    <h1 id="pageTitle">首页</h1>
+    <div class="ab-btn" title="设置" onclick="openSettings()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.56V21a2 2 0 11-4 0v-.09A1.7 1.7 0 008 19.4a1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.7 1.7 0 003.6 15a1.7 1.7 0 00-1.56-1H2a2 2 0 110-4h.09A1.7 1.7 0 003.6 9a1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06A1.7 1.7 0 008 4.6h.09A1.7 1.7 0 009 3.04V3a2 2 0 114 0v.09A1.7 1.7 0 0014.4 5a1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06A1.7 1.7 0 0018.4 9v.09a1.7 1.7 0 001.56 1H20a2 2 0 110 4h-.09a1.7 1.7 0 00-1.51 1z"/></svg>
+    </div>
+  </div>
+
+  <!-- 页面区 -->
+  <div class="pages" id="pages">
+
+    <!-- ========== 首页 ========== -->
+    <div class="page active" id="p-home">
+      <div class="hero">
+        <div class="greet">早上好， Lei</div>
+        <div class="date">12 月 17 日 · 星期三</div>
+        <div class="cap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          记一条，回车存进卡片库…
+        </div>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><div class="n">7</div><div class="l">今日待办</div></div>
+        <div class="stat"><div class="n">12</div><div class="l">收件箱</div></div>
+        <div class="stat"><div class="n">48</div><div class="l">卡片</div></div>
+      </div>
+      <div class="sec-title">今日待办 <span class="more">查看全部 ›</span></div>
+      <div class="card">
+        <div class="mini-item"><span class="dot"></span><span class="t">整理书架笔记</span><span class="meta">高</span></div>
+        <div class="mini-item"><span class="dot"></span><span class="t">回复编辑邮件</span><span class="meta">今天</span></div>
+        <div class="mini-item"><span class="dot"></span><span class="t">阅读整理 · 第 3 章</span><span class="meta">今天</span></div>
+      </div>
+      <div class="sec-title">最近卡片 <span class="more">全部 ›</span></div>
+      <div class="card">
+        <div class="mini-item"><span class="dot" style="background:var(--tint-0)"></span><span class="t">关于「慢思考」的摘录</span><span class="meta">昨天</span></div>
+        <div class="mini-item"><span class="dot" style="background:var(--tint-1)"></span><span class="t">选题灵感 · 冬季刊</span><span class="meta">周一</span></div>
+      </div>
+      <div class="fab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </div>
+    </div>
+
+    <!-- ========== 待办 ========== -->
+    <div class="page" id="p-todo">
+      <div class="seg">
+        <div class="on">今天</div><div>本周</div><div>未完成</div><div>已完成</div>
+      </div>
+      <div class="day-head">今天 · 12 月 17 日</div>
+      <div class="card">
+        <div class="todo"><div class="chk"></div><div class="body"><div class="tt">整理书架笔记，补齐读书卡片</div><div class="tags"><span class="tag hi">!高</span><span class="tag">#阅读</span></div></div></div>
+        <div class="todo done"><div class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg></div><div class="body"><div class="tt">回复编辑的改稿邮件</div><div class="tags"><span class="tag">#工作</span></div></div></div>
+        <div class="todo"><div class="chk"></div><div class="body"><div class="tt">阅读整理 · 第 3 章</div><div class="tags"><span class="tag">#阅读</span></div></div></div>
+      </div>
+      <div class="day-head">昨天 · 3 项已完成</div>
+      <div class="card">
+        <div class="todo done"><div class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg></div><div class="body"><div class="tt">整理本周选题清单</div></div></div>
+        <div class="todo done"><div class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg></div><div class="body"><div class="tt">导出月度画布备份</div></div></div>
+      </div>
+      <div class="fab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </div>
+    </div>
+
+    <!-- ========== 收集箱 ========== -->
+    <div class="page" id="p-inbox">
+      <div class="inbox-top">
+        <div class="scope">收录范围：自定义路径 · 00-Inbox/收集</div>
+      </div>
+      <div class="inbox-item">
+        <div class="it-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg><span class="it-t">未归类的采访记录</span></div>
+        <div class="it-p">00-Inbox/收集/采访记录.md</div>
+        <div class="it-a"><button class="pri">归档到模块</button><button>删除</button></div>
+      </div>
+      <div class="inbox-item">
+        <div class="it-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg><span class="it-t">图片素材 · 封面草图</span></div>
+        <div class="it-p">00-Inbox/收集/封面草图.png</div>
+        <div class="it-a"><button class="pri">归档到模块</button><button>删除</button></div>
+      </div>
+      <div class="inbox-item">
+        <div class="it-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg><span class="it-t">随手记 · 下周计划</span></div>
+        <div class="it-p">00-Inbox/收集/随手记.md</div>
+        <div class="it-a"><button class="pri">归档到模块</button><button>删除</button></div>
+      </div>
+    </div>
+
+    <!-- ========== 卡片笔记（默认页） ========== -->
+    <div class="page" id="p-notes">
+      <div class="card-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input type="text" placeholder="搜索卡片笔记…">
+      </div>
+      <div class="card-grid">
+        <div class="note-card">
+          <div class="nc-t">关于「慢思考」的摘录</div>
+          <div class="nc-b">系统 1 是快速的、自动的；系统 2 是缓慢的、需要努力的。大多数误判来自…</div>
+          <div class="nc-m"><span>12-16</span><span>#阅读</span></div>
+        </div>
+        <div class="note-card">
+          <div class="nc-t">选题灵感 · 冬季刊</div>
+          <div class="nc-b">把「日常物件的时间感」作为主题，从旧物、手作、季节三个切口进入…</div>
+          <div class="nc-m"><span>12-15</span><span>#灵感</span></div>
+        </div>
+        <div class="note-card">
+          <div class="nc-t">排版细节备忘</div>
+          <div class="nc-b">中文正文行高 1.7 起步，标点挤压要关，标题与正文之间留 1.5 倍间距…</div>
+          <div class="nc-m"><span>12-14</span><span>#设计</span></div>
+        </div>
+        <div class="note-card">
+          <div class="nc-t">一段对话记录</div>
+          <div class="nc-b">关于知识管理的一点共识：收集不难，难的是让东西在需要时重新浮上来…</div>
+          <div class="nc-m"><span>12-12</span><span>#随记</span></div>
+        </div>
+        <div class="note-card">
+          <div class="nc-t">读书会讨论提纲</div>
+          <div class="nc-b">三个问题：这本书改变了什么假设？哪一处论证最弱？如果要反驳会怎么说…</div>
+          <div class="nc-m"><span>12-10</span><span>#阅读</span></div>
+        </div>
+        <div class="note-card">
+          <div class="nc-t">剪辑节奏笔记</div>
+          <div class="nc-b">留白比堆信息更难。一个镜头多停半秒，观众才来得及呼吸和联想…</div>
+          <div class="nc-m"><span>12-08</span><span>#创作</span></div>
+        </div>
+      </div>
+      <div class="fab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </div>
+    </div>
+
+    <!-- ========== 画布 ========== -->
+    <div class="page" id="p-canvas">
+      <div class="sec-title">我的画布 <span class="more">新建 ›</span></div>
+      <div class="board">
+        <div class="thumb b0"><i class="n1"></i><i class="n2"></i><i class="n3"></i></div>
+        <div class="meta"><div class="bt">冬季选题地图</div><div class="bm">12 个节点 · 3 天前更新</div></div>
+      </div>
+      <div class="board">
+        <div class="thumb b1"><i class="n1"></i><i class="n2"></i><i class="n3"></i></div>
+        <div class="meta"><div class="bt">读书笔记结构</div><div class="bm">8 个节点 · 上周更新</div></div>
+      </div>
+      <div class="board">
+        <div class="thumb b2"><i class="n1"></i><i class="n2"></i><i class="n3"></i></div>
+        <div class="meta"><div class="bt">项目灵感墙</div><div class="bm">21 个节点 · 2 周前更新</div></div>
+      </div>
+      <div class="fab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </div>
+    </div>
+
+  </div><!-- /pages -->
+
+  <!-- 底部标签栏 -->
+  <div class="tabbar" id="tabbar">
+    <div class="tab active" data-nav="home" onclick="go('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10l9-7 9 7v10a2 2 0 01-2 2H5a2 2 0 01-2-2V10z"/><path d="M9 22v-8h6v8"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="tab" data-nav="todo" onclick="go('todo')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg>
+      <span>待办</span>
+    </div>
+    <div class="tab" data-nav="inbox" onclick="go('inbox')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12l3-8h12l3 8v7a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 12h6l2 3h2l2-3h6"/></svg>
+      <span>收集箱</span>
+    </div>
+    <div class="tab" data-nav="notes" onclick="go('notes')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+      <span>卡片笔记</span>
+    </div>
+    <div class="tab" data-nav="canvas" onclick="go('canvas')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+      <span>画布</span>
+    </div>
+  </div>
+
+  <!-- ========== 设置页（覆盖层） ========== -->
+  <div class="settings" id="settings">
+    <div class="sh">
+      <div class="back" onclick="closeSettings()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <h2>设置 · 移动端</h2>
+    </div>
+    <div class="sb">
+      <div class="grp-title">启动</div>
+      <div class="set-row">
+        <div class="si">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></svg>
+        </div>
+        <div class="st">
+          <div class="t">启动时自动打开 Noval-S</div>
+          <div class="d">移动端打开 Obsidian 时，自动进入 Noval-S 视图</div>
+        </div>
+        <div class="switch on" id="sw-auto" onclick="toggleSwitch(this)"><i></i></div>
+      </div>
+
+      <div class="grp-title">默认页面</div>
+      <div class="hint" style="margin:0 2px 10px">移动端打开 Noval-S 时默认进入的页面。当前为「卡片笔记」。</div>
+      <div class="opts" id="defaultOpts">
+        <div class="opt" data-page="home" onclick="pickDefault(this)">
+          <div class="radio"></div><div style="flex:1"><div class="ol">首页</div><div class="od">速记入口与今日概览</div></div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10l9-7 9 7v10H3z"/></svg>
+        </div>
+        <div class="opt" data-page="todo" onclick="pickDefault(this)">
+          <div class="radio"></div><div style="flex:1"><div class="ol">待办</div><div class="od">按天组织的任务工作台</div></div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg>
+        </div>
+        <div class="opt" data-page="inbox" onclick="pickDefault(this)">
+          <div class="radio"></div><div style="flex:1"><div class="ol">收集箱</div><div class="od">待归档的笔记与附件</div></div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12l3-8h12l3 8v7H3z"/></svg>
+        </div>
+        <div class="opt on" data-page="notes" onclick="pickDefault(this)">
+          <div class="radio"></div><div style="flex:1"><div class="ol">卡片笔记</div><div class="od">瀑布流卡片库（当前默认）</div></div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6v20h12V8z"/></svg>
+        </div>
+        <div class="opt" data-page="canvas" onclick="pickDefault(this)">
+          <div class="radio"></div><div style="flex:1"><div class="ol">画布</div><div class="od">白板与画布集</div></div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/></svg>
+        </div>
+        <div class="opt" data-page="custom" onclick="pickDefault(this)">
+          <div class="radio"></div><div style="flex:1"><div class="ol">自定义</div><div class="od">打开指定的笔记 / 文件路径</div></div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+        </div>
+      </div>
+      <div class="path-field" id="pathField" style="display:none">
+        <label>默认打开的路径（相对库根目录）</label>
+        <input type="text" placeholder="例如：00-Inbox/我的首页.md">
+        <div class="hint">移动端启动 Noval-S 后，直接打开这个路径的笔记。留空则退回卡片笔记。</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /phone -->
+
+<div class="note-badge">原型预览 · 非最终实现</div>
+
+<script>
+const TITLES={home:"首页",todo:"待办",inbox:"收集箱",notes:"卡片笔记",canvas:"画布"};
+function go(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('p-'+name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.nav===name));
+  document.getElementById('pageTitle').textContent=TITLES[name]||'Noval-S';
+  document.getElementById('pages').scrollTop=0;
+}
+function openSettings(){document.getElementById('settings').classList.add('open')}
+function closeSettings(){document.getElementById('settings').classList.remove('open')}
+function toggleSwitch(el){el.classList.toggle('on')}
+function pickDefault(el){
+  document.querySelectorAll('.opt').forEach(o=>o.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('pathField').style.display =
+    el.dataset.page==='custom' ? 'block' : 'none';
+}
+/* 原型预览辅助：用 URL hash 直达某页 / 设置，方便截图核对 */
+(function(){
+  const h=location.hash.slice(1);
+  if(h==='settings'){openSettings();return}
+  if(h==='notes-custom'){go('notes');pickDefault(document.querySelector('.opt[data-page="custom"]'));openSettings();return}
+  if(h && TITLES[h]) go(h);
+})();
+</script>
+</body>
+</html>

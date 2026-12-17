@@ -22009,7 +22009,8 @@ var {
   Menu,
   debounce,
   setIcon,
-  addIcon
+  addIcon,
+  Platform
 } = require("obsidian");
 var NovalBundle = require_noval_notes_core();
 var NovalBoardBundle = require_noval_board_core();
@@ -22627,7 +22628,13 @@ var DEFAULT_SETTINGS = {
   // 待办笔记路径（相对库根目录）。留空 = 沿用旧的 00-Inbox/待办.md 逻辑。
   todoFile: "",
   // 待办存储模式：all = 永远一个文件；year = 每年一个；month = 每月一个。
-  todoMode: "all"
+  todoMode: "all",
+  // 移动端：打开 Obsidian 时自动进入 Noval-S 视图
+  mobileAutoOpen: true,
+  // 移动端默认页：home / todo / inbox / notes / canvas / custom
+  mobileDefaultPage: "notes",
+  // 移动端默认页为 custom 时打开的路径（相对库根目录）
+  mobileCustomPath: ""
 };
 function getFm(app, file) {
   try {
@@ -25656,6 +25663,71 @@ var NovalView = class extends ItemView {
     }
     this.render();
   }
+  /* ---------------- 移动端 ---------------- */
+  isMobileView() {
+    try {
+      return !!(Platform && Platform.isMobile);
+    } catch (e) {
+      return false;
+    }
+  }
+  /** 移动端顶部标题栏 + 底部 5 标签导航（桌面端完全不渲染） */
+  renderMobileChrome(root) {
+    const activeId = this._previewFile ? "" : this.active;
+    const titles = {
+      home: "\u9996\u9875",
+      todo: "\u5F85\u529E",
+      inbox: "\u6536\u96C6\u7BB1",
+      notes: "\u5361\u7247\u7B14\u8BB0",
+      canvas: "\u753B\u5E03"
+    };
+    const top = root.createDiv({ cls: "cl-mtop" });
+    const topTitle = top.createDiv({ cls: "cl-mtop-title" });
+    topTitle.createSpan({ cls: "cl-mtop-ws", text: this.plugin.settings.workspaceName || "\u4E2A\u4EBA\u5DE5\u4F5C\u53F0" });
+    if (titles[activeId]) topTitle.createSpan({ cls: "cl-mtop-page", text: titles[activeId] });
+    const gear = top.createDiv({ cls: "cl-mtop-gear", attr: { role: "button", tabindex: "0", "aria-label": "\u8BBE\u7F6E" } });
+    setIcon(gear, "settings");
+    gear.onclick = () => {
+      try {
+        this.app.commands.executeCommandById("app:open-settings");
+      } catch (e) {
+      }
+    };
+    const tabs = [
+      { id: "home", label: "\u9996\u9875", icon: "house" },
+      { id: "todo", label: "\u5F85\u529E", icon: "list-checks" },
+      { id: "inbox", label: "\u6536\u96C6\u7BB1", icon: "inbox" },
+      { id: "notes", label: "\u5361\u7247\u7B14\u8BB0", icon: "layers-3" },
+      { id: "canvas", label: "\u753B\u5E03", icon: "layout-grid" }
+    ];
+    const bar = root.createDiv({ cls: "cl-mtabs" });
+    tabs.forEach((t) => {
+      const btn = bar.createDiv({
+        cls: "cl-mtab" + (activeId === t.id ? " is-active" : ""),
+        attr: { role: "button", tabindex: "0", "aria-label": t.label }
+      });
+      setIcon(btn.createSpan({ cls: "cl-mtab-ico" }), t.icon);
+      btn.createSpan({ cls: "cl-mtab-label", text: t.label });
+      btn.onclick = () => this.go(t.id);
+    });
+  }
+  /** 移动端启动后切到默认页；custom 时打开指定笔记 */
+  applyMobileDefault() {
+    if (!this.isMobileView()) return;
+    const page = this.plugin.settings.mobileDefaultPage || "notes";
+    if (page === "custom") {
+      const path = String(this.plugin.settings.mobileCustomPath || "").trim().replace(/^\/+|\/+$/g, "");
+      const file = path ? this.app.vault.getAbstractFileByPath(path) : null;
+      if (file && file.extension === "md") {
+        this._previewFile = file;
+        this.render();
+        return;
+      }
+      this.go("notes");
+      return;
+    }
+    this.go(page);
+  }
   destroyGallery() {
     if (this.gallery) this.gallery.destroy();
   }
@@ -25888,12 +25960,14 @@ var NovalView = class extends ItemView {
     this.contentEl.addClass("cl-content");
     const root = this.contentEl.createDiv({ cls: "cl-app" });
     this.appEl = root;
+    if (this.isMobileView()) root.addClass("is-mobile-view");
     this.renderNav(root);
     const main = root.createDiv({ cls: "cl-main" });
     const restore = main.createDiv({ cls: "cl-navrestore" });
     restore.setAttribute("aria-label", "\u5C55\u5F00 Noval-S \u4FA7\u680F");
     setIcon(restore, "chevrons-right");
     restore.onclick = () => this.setNavCollapsed(false);
+    if (this.isMobileView()) this.renderMobileChrome(root);
     const scroll = main.createDiv({ cls: "cl-scroll" });
     if (this._previewFile) {
       this.renderPreview(scroll, this._previewFile);
@@ -28683,6 +28757,32 @@ var NovalSettingTab = class extends PluginSettingTab {
         });
       })
     );
+    new Setting(containerEl).setName("\u79FB\u52A8\u7AEF").setHeading();
+    new Setting(containerEl).setName("\u542F\u52A8\u65F6\u81EA\u52A8\u6253\u5F00 Noval-S").setDesc("\u79FB\u52A8\u7AEF\u6253\u5F00 Obsidian \u65F6\u81EA\u52A8\u8FDB\u5165 Noval-S \u89C6\u56FE\u3002\u5173\u95ED\u5219\u505C\u5728 Obsidian \u539F\u751F\u9875\u9762\u3002").addToggle((toggle) => toggle.setValue(this.plugin.settings.mobileAutoOpen !== false).onChange(async (value) => {
+      this.plugin.settings.mobileAutoOpen = !!value;
+      await this.plugin.persistSettings();
+    }));
+    new Setting(containerEl).setName("\u9ED8\u8BA4\u9875\u9762").setDesc("\u79FB\u52A8\u7AEF\u8FDB\u5165 Noval-S \u65F6\u9ED8\u8BA4\u6253\u5F00\u7684\u9875\u9762\u3002").addDropdown((dropdown) => {
+      dropdown.addOption("home", "\u9996\u9875").addOption("todo", "\u5F85\u529E").addOption("inbox", "\u6536\u96C6\u7BB1").addOption("notes", "\u5361\u7247\u7B14\u8BB0").addOption("canvas", "\u753B\u5E03").addOption("custom", "\u81EA\u5B9A\u4E49\u8DEF\u5F84").setValue(this.plugin.settings.mobileDefaultPage || "notes").onChange(async (value) => {
+        this.plugin.settings.mobileDefaultPage = value;
+        await this.plugin.persistSettings();
+        if (typeof customMobilePathSetting?.setDisabled === "function") {
+          customMobilePathSetting.setDisabled(value !== "custom");
+        }
+        refreshMobilePathVisibility();
+      });
+    });
+    const customMobilePathSetting = new Setting(containerEl).setName("\u81EA\u5B9A\u4E49\u9ED8\u8BA4\u8DEF\u5F84").setDesc("\u9ED8\u8BA4\u9875\u9762\u9009\u62E9\u300C\u81EA\u5B9A\u4E49\u8DEF\u5F84\u300D\u65F6\uFF0C\u8FDB\u5165 Noval-S \u540E\u76F4\u63A5\u6253\u5F00\u8FD9\u4E2A\u7B14\u8BB0\uFF08\u76F8\u5BF9\u5E93\u6839\u76EE\u5F55\uFF09\u3002\u7559\u7A7A\u5219\u9000\u56DE\u5361\u7247\u7B14\u8BB0\u3002").addText((text) => {
+      text.setPlaceholder("\u4F8B\u5982\uFF1A00-Inbox/\u6211\u7684\u9996\u9875.md").setValue(this.plugin.settings.mobileCustomPath || "").onChange(async (value) => {
+        this.plugin.settings.mobileCustomPath = String(value || "").trim().replace(/^\/+|\/+$/g, "");
+        await this.plugin.persistSettings();
+      });
+    });
+    const refreshMobilePathVisibility = () => {
+      const show = (this.plugin.settings.mobileDefaultPage || "notes") === "custom";
+      customMobilePathSetting.settingEl.classList.toggle("cl-hidden", !show);
+    };
+    refreshMobilePathVisibility();
     new Setting(containerEl).setName("\u6A21\u5757").setHeading();
     new Setting(containerEl).setName("\u6A21\u5757\u4E0E\u6587\u4EF6\u6811").setDesc(
       "\u6A21\u5757\u4E0E\u6587\u4EF6\u5939\u4E00\u4E00\u5BF9\u5E94\uFF1A\u6A21\u5757\u9875\u53EA\u663E\u793A\u8BE5\u6587\u4EF6\u5939\u4E0B\u76F4\u63A5\u5B58\u653E\u7684\u7B14\u8BB0\uFF0C\u5B50\u6587\u4EF6\u5939\u4F1A\u81EA\u52A8\u6210\u4E3A\u5B50\u6A21\u5757\u3002\u65B0\u5EFA\u6A21\u5757\u65F6\u4F1A\u540C\u6B65\u521B\u5EFA\u540C\u540D\u6587\u4EF6\u5939\u3002"
@@ -28982,6 +29082,13 @@ module.exports = class NovalPlugin extends Plugin {
     );
     this.app.workspace.onLayoutReady(() => this.restoreNovalSidebar());
     this.app.workspace.onLayoutReady(() => this.syncSidebarColor());
+    if (Platform && Platform.isMobile && this.settings.mobileAutoOpen !== false) {
+      this.app.workspace.onLayoutReady(async () => {
+        await this.activateView();
+        const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0];
+        if (leaf && leaf.view && leaf.view.applyMobileDefault) leaf.view.applyMobileDefault();
+      });
+    }
     this.registerEvent(this.app.workspace.on("css-change", () => this.syncSidebarColor()));
     this.registerEvent(this.app.workspace.on("layout-change", () => this.syncSidebarColor()));
     this.registerEvent(this.app.vault.on("modify", () => this.requestRefresh()));
@@ -29490,6 +29597,9 @@ module.exports = class NovalPlugin extends Plugin {
     data.todoFoldDone = this.settings.todoFoldDone !== false;
     data.todoFile = String(this.settings.todoFile || "");
     data.todoMode = this.settings.todoMode || "all";
+    data.mobileAutoOpen = this.settings.mobileAutoOpen !== false;
+    data.mobileDefaultPage = this.settings.mobileDefaultPage || "notes";
+    data.mobileCustomPath = String(this.settings.mobileCustomPath || "");
     await this.writeHostData();
   }
   async saveSettings() {

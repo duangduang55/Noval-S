@@ -7651,3 +7651,130 @@ body.theme-dark .noval-view .cl-hm-scroll {
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
+
+/* =====================================================================
+   移动端视图：隐藏桌面侧栏，启用顶部栏 + 底部 5 标签。
+   只在 .is-mobile-view 作用域下生效，桌面端完全不受影响。
+   ===================================================================== */
+.noval-view .cl-app.is-mobile-view {
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.is-mobile-view .cl-nav,
+.is-mobile-view .cl-navrestore {
+  display: none !important;
+}
+.is-mobile-view .cl-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+.is-mobile-view .cl-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+/* 顶部栏 */
+.is-mobile-view .cl-mtop {
+  order: -1; /* DOM 里顶栏在 main 之后插入，用 order 提到最前 */
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 50px;
+  padding: 0 16px;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--background-primary, #fbfcf8);
+  border-bottom: 1px solid var(--background-modifier-border, rgba(0, 0, 0, 0.06));
+}
+.is-mobile-view .cl-mtop-title {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+.is-mobile-view .cl-mtop-ws {
+  font-size: 11px;
+  color: var(--text-muted, #888);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.is-mobile-view .cl-mtop-page {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-normal, #333);
+}
+.is-mobile-view .cl-mtop-gear {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--text-muted, #888);
+  flex: 0 0 auto;
+}
+.is-mobile-view .cl-mtop-gear:active {
+  background: var(--background-modifier-hover, rgba(0, 0, 0, 0.05));
+}
+/* 底部 5 标签 */
+.is-mobile-view .cl-mtabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  height: calc(60px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--background-primary, #fbfcf8);
+  border-top: 1px solid var(--background-modifier-border, rgba(0, 0, 0, 0.06));
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.04);
+}
+.is-mobile-view .cl-mtab {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-muted, #888);
+  -webkit-tap-highlight-color: transparent;
+}
+.is-mobile-view .cl-mtab.is-active {
+  color: var(--accent-color, #3f693a);
+}
+.is-mobile-view .cl-mtab-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+}
+.is-mobile-view .cl-mtab-ico svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.8;
+}
+.is-mobile-view .cl-mtab.is-active .cl-mtab-ico {
+  background: var(--accent-color-alpha, rgba(63, 105, 58, 0.12));
+  border-radius: 8px;
+}
+.is-mobile-view .cl-mtab-label {
+  font-size: 10px;
+  line-height: 1.1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-mobile-view .cl-mtab,
+  .is-mobile-view .cl-mtop-gear {
+    transition: none !important;
+  }
+}
