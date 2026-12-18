@@ -93,11 +93,40 @@
 
 ## 安装
 
-设置 → 第三方插件 → 浏览 → 搜索 **Noval-S** → 安装并启用。
+本插件**未上架 Obsidian 插件市场**，请通过 GitHub Release 手动安装。
 
-需要从源码手动安装的话，到 [Releases](https://github.com/duangduang55/Noval-S/releases) 下载最新版的 `main.js`、`manifest.json`、`styles.css`，放进库目录下的 `.obsidian/plugins/noval-s/`，再到设置里刷新并启用。
+### 1. 下载
 
-移动端可通过 Obsidian 的「文件 → 管理插件」或 iCloud 同步的库目录，用同样方式放入上述三个文件后启用。
+到 [Releases](https://github.com/duangduang55/Noval-S/releases) 下载最新版本的三个文件：`main.js`、`manifest.json`、`styles.css`。
+
+### 2. 放入插件目录
+
+在你的 Obsidian 库目录下进入（或新建）`.obsidian/plugins/noval-s/` 文件夹，把上面三个文件放进去。最终目录结构如下：
+
+```
+你的库/
+└── .obsidian/
+    └── plugins/
+        └── noval-s/
+            ├── main.js
+            ├── manifest.json
+            └── styles.css
+```
+
+### 3. 启用
+
+打开 Obsidian → 设置 → 第三方插件 → 点「刷新」→ 打开 Noval-S 的开关即可。
+
+### 移动端安装
+
+- **iOS**：库目录通常通过 iCloud 同步。在「文件」App 里进入库目录的 `.obsidian/plugins/noval-s/`，放入三个文件后回到 Obsidian，在设置 → 第三方插件里刷新并启用。
+- **Android**：用文件管理器进入库目录的 `.obsidian/plugins/noval-s/`，放入三个文件后，在 Obsidian 设置 → 第三方插件里刷新并启用。
+
+> `.obsidian` 是隐藏目录，iOS「文件」App 默认不显示隐藏文件夹；若看不到，可先在电脑端放入三个文件，等 iCloud 同步到手机后再启用。
+
+### 更新
+
+下载新版本的三个文件，覆盖旧文件，然后重启 Obsidian（或在第三方插件页点「刷新」）即可生效。
 
 ## 从源码构建
 
