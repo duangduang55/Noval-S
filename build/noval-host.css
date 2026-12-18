@@ -1338,6 +1338,33 @@ body.theme-dark {
   color: var(--qm-faint);
 }
 
+/* ============ 对齐移动端重设计原型：白卡行 + 胶囊标签 + 明显输入块 ============
+ * 原型见 prototype/mobile-notes-redesign.html。桌面端卡片页原本已经用白卡行 +
+ * 日期分组，这里补齐两处与原型不一致的地方：
+ *   1) 标签由裸绿字改成胶囊（原型 .note-row .tag / .seg 的 pill 写法）；
+ *   2) 记录输入块由普通白卡改成苔绿描边 + 柔光（「记下」按钮有内容时本就是实心绿）。
+ * 白卡行、日期分组、分段控件、搜索胶囊、计数当前已与原型一致，无需改动。
+ * 全部只作用于卡片笔记页（.cl-notes-panel），不影响首页 / 待办 / 收集箱。 */
+.noval-view .cl-notes-panel .qm-list:not(.cl-notes-grid) .qm-tag {
+  display: inline-block;
+  margin: 5px 5px 0 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--qm-accent-soft);
+  color: var(--qm-accent);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* 记录输入块原型：苔绿描边 + 柔和光晕，聚焦时加强 */
+.noval-view .cl-notes-body .qm-composer {
+  border-color: var(--qm-accent);
+  box-shadow: 0 0 0 3px var(--qm-accent-soft);
+}
+.noval-view .cl-notes-body .qm-composer:focus-within {
+  box-shadow: 0 0 0 4px var(--qm-accent-soft);
+}
+
 /* 卡片视图：无日期头，自适应网格 */
 .noval-view .cl-notes-listwrap > .qm-list.cl-notes-grid {
   display: grid;
@@ -8302,6 +8329,182 @@ body:has(.workspace-leaf.mod-active .noval-view) .mobile-toolbar,
 .is-mobile-view .cl-notes-panel .qm-composer,
 .is-mobile-view .cl-notes-panel .cl-notes-composer {
   display: none !important;
+}
+/* ===== 移动端卡片笔记页（对齐重设计原型） ===== */
+.is-mobile-view .cl-mnotes {
+  width: 100%;
+}
+.is-mobile-view .cl-mnotes-head {
+  margin: 2px 0 14px;
+}
+.is-mobile-view .cl-mnotes-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--m-ink);
+  letter-spacing: 0.01em;
+}
+.is-mobile-view .cl-mnotes-logo {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--m-accent);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+.is-mobile-view .cl-mnotes-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 320px;
+  margin: 14px auto 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 999px;
+  background: var(--m-card, #fff);
+}
+.is-mobile-view .cl-mnotes-search-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--m-faint);
+}
+.is-mobile-view .cl-mnotes-search-ico svg {
+  width: 15px;
+  height: 15px;
+}
+.is-mobile-view .cl-mnotes-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--m-ink);
+  font-size: 13px;
+  outline: none;
+}
+.is-mobile-view .cl-mnotes-search-input::placeholder {
+  color: var(--m-faint);
+}
+.is-mobile-view .cl-mnotes-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 0 10px;
+}
+.is-mobile-view .cl-mnotes-seg {
+  flex: 0 0 auto;
+  margin: 0;
+  width: auto;
+}
+.is-mobile-view .cl-mnotes-seg button {
+  min-width: 64px;
+  padding: 7px 12px;
+}
+.is-mobile-view .cl-mnotes-count {
+  font-size: 12px;
+  color: var(--m-faint);
+}
+.is-mobile-view .cl-mnotes-group {
+  margin-bottom: 6px;
+}
+.is-mobile-view .cl-mnotes-day {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 2px 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--m-ink-2);
+}
+.is-mobile-view .cl-mnotes-day-arrow {
+  font-size: 10px;
+  color: var(--m-faint);
+}
+.is-mobile-view .cl-mnotes-day-count {
+  margin-left: auto;
+  min-width: 20px;
+  text-align: right;
+  color: var(--m-faint);
+  font-size: 11px;
+}
+.is-mobile-view .cl-mnotes-daybox {
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: var(--m-card, #fff);
+  overflow: hidden;
+}
+.is-mobile-view .cl-mnote {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--m-line);
+  cursor: pointer;
+}
+.is-mobile-view .cl-mnote:last-child {
+  border-bottom: none;
+}
+.is-mobile-view .cl-mnote-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.is-mobile-view .cl-mnote-time {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--m-accent);
+}
+.is-mobile-view .cl-mnote-ref {
+  font-size: 10px;
+  color: var(--m-faint);
+}
+.is-mobile-view .cl-mnote-text {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--m-ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.is-mobile-view .cl-mnote-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.is-mobile-view .cl-mnotes-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.is-mobile-view .cl-mnote-tile {
+  padding: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-card, #fff);
+  cursor: pointer;
+  min-width: 0;
+}
+.is-mobile-view .cl-mnote-tile-time {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--m-accent);
+  margin-bottom: 6px;
+}
+.is-mobile-view .cl-mnote-tile-text {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--m-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
 }
 /* 底部抽屉式速记面板 */
 .cl-msheet {

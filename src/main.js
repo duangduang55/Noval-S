@@ -3719,6 +3719,11 @@ var NovalView = class extends ItemView {
       this.syncBoardNavCount();
       return;
     }
+    // 移动端卡片页是独立渲染器：走它的重载回调，别去刷已脱离文档的桌面面板
+    if (this.isMobileView() && this.active === "notes" && this._mNotesRedraw) {
+      void this._mNotesRedraw();
+      return;
+    }
     if (this.active === "notes" && this.notes) {
       this.notes.refresh();
       return;
@@ -3746,6 +3751,10 @@ var NovalView = class extends ItemView {
   }
   /** 卡片文件写入后只刷新卡片数据，通知里有文件路径时不再整页 load */
   applyFileCards(path, content) {
+    if (this.isMobileView() && this.active === "notes" && this._mNotesRedraw) {
+      void this._mNotesRedraw();
+      return;
+    }
     if (this.active === "notes" && this.notes) {
       this.notes.applyFileCards(path, content);
       return;
@@ -3777,7 +3786,10 @@ var NovalView = class extends ItemView {
     this._previewFile = null;
     this.destroyPreviewLeaf();
     if (this.active === "canvas" && id !== "canvas") this.destroyGallery();
-    if (this.active === "notes" && id !== "notes") this.destroyNotes();
+    if (this.active === "notes" && id !== "notes") {
+      this.destroyNotes();
+      this._mNotesRedraw = null;
+    }
     const mod = this.moduleById(id);
     const builtin = ["home", "todo", "inbox", "canvas", "notes", "database"].includes(id);
     if (!mod && !builtin) {
@@ -3958,6 +3970,167 @@ var NovalView = class extends ItemView {
   }
 
   /* ============ 移动端专属页面渲染（对齐交互原型） ============ */
+  /** 移动端卡片笔记：对齐重设计原型——白卡描边 + 胶囊标签 + 分段控件 + 日期分组；
+   *  没有页面内输入区，新增/编辑统一走右下「+」抽屉。 */
+  renderMobileNotes(el) {
+    el.addClass("cl-m-page");
+    const self = this;
+    const notesPlugin = this.plugin.childPlugins && this.plugin.childPlugins[NOTES_ID]
+      || this.app.plugins.plugins && this.app.plugins.plugins[LEGACY.notesId];
+
+    // 页面骨架（只建一次，搜索/分段切换只重画列表区，保留输入框焦点）
+    const page = el.createDiv({ cls: "cl-mnotes" });
+    const head = page.createDiv({ cls: "cl-mnotes-head" });
+    const title = head.createDiv({ cls: "cl-mnotes-title" });
+    title.createSpan({ cls: "cl-mnotes-logo", text: "N" });
+    title.createSpan({ text: "\u5361\u7247\u7B14\u8BB0" });
+    const searchWrap = page.createDiv({ cls: "cl-mnotes-search" });
+    setIcon(searchWrap.createSpan({ cls: "cl-mnotes-search-ico" }), "search");
+    const search = searchWrap.createEl("input", {
+      cls: "cl-mnotes-search-input",
+      attr: { type: "search", placeholder: "\u641C\u7D22\u5361\u7247\u3001#\u6807\u7B7E\u3001\u65E5\u671F", spellcheck: "false" }
+    });
+    const bar = page.createDiv({ cls: "cl-mnotes-bar" });
+    const seg = bar.createDiv({ cls: "cl-mseg cl-mnotes-seg" });
+    const listBtn = seg.createEl("button", { cls: self._mNotesView !== "card" ? "is-on" : "", text: "\u5217\u8868" });
+    const cardBtn = seg.createEl("button", { cls: self._mNotesView === "card" ? "is-on" : "", text: "\u5361\u7247" });
+    const count = bar.createSpan({ cls: "cl-mnotes-count" });
+    const listHost = page.createDiv({ cls: "cl-mnotes-list" });
+
+    const stripTags = (text) => String(text || "")
+      .replace(/(^|\s)#([^\s#\[\]()]+)/g, "$1")
+      .replace(/[ \t]+$/gm, "")
+      .trim();
+
+    const setView = (view) => {
+      self._mNotesView = view;
+      listBtn.toggleClass("is-on", view !== "card");
+      cardBtn.toggleClass("is-on", view === "card");
+      draw();
+    };
+    // 分段切换同抽屉：阻止按钮抢焦点，避免移动端键盘缩回。
+    const bindView = (btn, view) => {
+      const onDown = (ev) => { ev.preventDefault(); setView(view); };
+      btn.addEventListener("pointerdown", onDown);
+      btn.addEventListener("mousedown", onDown);
+      btn.onclick = () => setView(view);
+    };
+    bindView(listBtn, "list");
+    bindView(cardBtn, "card");
+
+    const editCard = (card) => {
+      const sections = NovalBundle.qmCardSections(String(card.body || ""));
+      const raw = String(sections.original || "");
+      const tags = [];
+      const body = raw.replace(/(^|\s)#([^\s#\[\]()]+)/g, (all, pre, tag) => {
+        tags.push(tag);
+        return pre;
+      }).replace(/[ \t]+$/gm, "").trim();
+      self.mobileQuickCreate("notes", {
+        title: "\u7F16\u8F91\u5361\u7247",
+        type: "card",
+        body,
+        tags,
+        onSave: async (text, newTags) => {
+          if (!notesPlugin || typeof notesPlugin.updateCard !== "function") return false;
+          const suffix = newTags.length ? " " + newTags.map((t) => "#" + t).join(" ") : "";
+          const ok = await notesPlugin.updateCard(card, text + suffix);
+          if (ok) await draw();
+          return ok;
+        }
+      });
+    };
+
+    const draw = async () => {
+      let cards = [];
+      if (notesPlugin && typeof notesPlugin.readAllCards === "function") {
+        try {
+          cards = await notesPlugin.readAllCards() || [];
+        } catch (e) {
+          cards = [];
+        }
+      }
+      cards = Array.isArray(cards) ? cards.slice() : [];
+      cards.sort((a, b) => String(b.date + " " + b.time).localeCompare(String(a.date + " " + a.time)));
+      self.syncCardNavCount(cards.length);
+
+      const q = String(self._mNotesQuery || "").trim().toLowerCase();
+      if (q) {
+        cards = cards.filter((c) =>
+          String(c.body || "").toLowerCase().includes(q)
+          || String(c.date || "").includes(q)
+          || (c.tags || []).some((t) => String(t).toLowerCase().includes(q.replace(/^#/, "")))
+        );
+      }
+      count.setText("\u5171 " + cards.length + " \u5F20");
+      listHost.empty();
+
+      if (!cards.length) {
+        listHost.createDiv({
+          cls: "cl-mempty",
+          text: q ? "\u6CA1\u627E\u5230\u5339\u914D\u7684\u5361\u7247" : "\u8FD8\u6CA1\u6709\u5361\u7247\uFF0C\u70B9\u53F3\u4E0B\u89D2\u300C+\u300D\u8BB0\u4E00\u6761"
+        });
+        return;
+      }
+
+      const groups = [];
+      const byDate = new Map();
+      for (const c of cards) {
+        const d = String(c.date || "\u672A\u5206\u7EC4");
+        if (!byDate.has(d)) {
+          const g = { date: d, cards: [] };
+          byDate.set(d, g);
+          groups.push(g);
+        }
+        byDate.get(d).cards.push(c);
+      }
+
+      for (const g of groups) {
+        const section = listHost.createDiv({ cls: "cl-mnotes-group" });
+        const headRow = section.createDiv({ cls: "cl-mnotes-day" });
+        headRow.createSpan({ cls: "cl-mnotes-day-arrow", text: "\u25BC" });
+        headRow.createSpan({ text: g.date });
+        headRow.createSpan({ cls: "cl-mnotes-day-count", text: String(g.cards.length) });
+
+        if (self._mNotesView === "card") {
+          const grid = section.createDiv({ cls: "cl-mnotes-grid" });
+          for (const c of g.cards) {
+            const tile = grid.createDiv({ cls: "cl-mnote-tile" });
+            tile.createDiv({ cls: "cl-mnote-tile-time", text: String(c.time || "") });
+            tile.createDiv({ cls: "cl-mnote-tile-text", text: stripTags(c.body) });
+            if ((c.tags || []).length) {
+              const tr = tile.createDiv({ cls: "cl-mnote-tags" });
+              for (const t of c.tags) tr.createSpan({ cls: "cl-mtag", text: "#" + String(t) });
+            }
+            tile.onclick = () => editCard(c);
+          }
+        } else {
+          const box = section.createDiv({ cls: "cl-mnotes-daybox" });
+          for (const c of g.cards) {
+            const row = box.createDiv({ cls: "cl-mnote" });
+            const meta = row.createDiv({ cls: "cl-mnote-meta" });
+            meta.createSpan({ cls: "cl-mnote-time", text: String(c.time || "") });
+            if (c.id) meta.createSpan({ cls: "cl-mnote-ref", text: "^" + String(c.id) });
+            row.createDiv({ cls: "cl-mnote-text", text: stripTags(c.body) });
+            if ((c.tags || []).length) {
+              const tr = row.createDiv({ cls: "cl-mnote-tags" });
+              for (const t of c.tags) tr.createSpan({ cls: "cl-mtag", text: "#" + String(t) });
+            }
+            row.onclick = () => editCard(c);
+          }
+        }
+      }
+    };
+
+    search.addEventListener("input", () => {
+      self._mNotesQuery = search.value;
+      void draw();
+    });
+    // 保存后由 refresh()/applyFileCards() 调这个回调重绘；重画列表区不动搜索框。
+    this._mNotesRedraw = draw;
+    void draw();
+  }
+
   /** 移动端收集箱：对齐原型——收录范围条 + 卡片列表（文件名/路径/归档/删除） */
   renderMobileInbox(el) {
     el.addClass("cl-inbox-scroll");
@@ -4466,7 +4639,10 @@ var NovalView = class extends ItemView {
     this._mdFiles = this.app.vault.getMarkdownFiles();
     this._contentFiles = this._mdFiles.filter(isContentFile);
     if (this.active !== "canvas") this.destroyGallery();
-    if (this.active !== "notes") this.destroyNotes();
+    if (this.active !== "notes") {
+      this.destroyNotes();
+      this._mNotesRedraw = null;
+    }
     this.destroyPreviewLeaf();
     this.contentEl.empty();
     this.contentEl.addClass("cl-content");
@@ -4489,7 +4665,7 @@ var NovalView = class extends ItemView {
     } else if (this.active === "canvas") {
       if (mobile) this.renderMobileCanvas(scroll); else this.renderCanvas(scroll);
     } else if (this.active === "notes") {
-      this.renderNotes(scroll);
+      if (mobile) this.renderMobileNotes(scroll); else this.renderNotes(scroll);
     } else if (this.active === "database") {
       this.renderDatabase(scroll);
     } else if (this.active === "todo") {
