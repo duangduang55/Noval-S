@@ -10,6 +10,9 @@ prototype/
 # 构建中间产物：每次 build 自动生成，发布资产在仓库根目录，不进仓库
 dist/
 
+# GitHub Actions 自动发布工作流：插件不上市场、Release 手动用 API 建立，不进仓库
+.github/workflows/
+
 # 本地临时备份 / 工作副本：绝不进仓库（以前误用 git add -A 带进来过）
 _backup*/
 _work/
