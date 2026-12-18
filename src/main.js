@@ -3980,10 +3980,7 @@ var NovalView = class extends ItemView {
 
     // 页面骨架（只建一次，搜索/分段切换只重画列表区，保留输入框焦点）
     const page = el.createDiv({ cls: "cl-mnotes" });
-    const head = page.createDiv({ cls: "cl-mnotes-head" });
-    const title = head.createDiv({ cls: "cl-mnotes-title" });
-    title.createSpan({ cls: "cl-mnotes-logo", text: "N" });
-    title.createSpan({ text: "\u5361\u7247\u7B14\u8BB0" });
+    // 标题沿用共享的移动端顶栏（cl-mtop），这里不再重复渲染。
     const searchWrap = page.createDiv({ cls: "cl-mnotes-search" });
     setIcon(searchWrap.createSpan({ cls: "cl-mnotes-search-ico" }), "search");
     const search = searchWrap.createEl("input", {

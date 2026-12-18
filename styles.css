@@ -8335,30 +8335,6 @@ body:has(.workspace-leaf.mod-active .noval-view) .mobile-toolbar,
 .is-mobile-view .cl-mnotes {
   width: 100%;
 }
-.is-mobile-view .cl-mnotes-head {
-  margin: 2px 0 14px;
-}
-.is-mobile-view .cl-mnotes-title {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  font-size: 19px;
-  font-weight: 700;
-  color: var(--m-ink);
-  letter-spacing: 0.01em;
-}
-.is-mobile-view .cl-mnotes-logo {
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  background: var(--m-accent);
-  color: #fff;
-  font-size: 16px;
-  font-weight: 700;
-}
 .is-mobile-view .cl-mnotes-search {
   display: flex;
   align-items: center;

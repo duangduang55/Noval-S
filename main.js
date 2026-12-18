@@ -25939,10 +25939,6 @@ var NovalView = class extends ItemView {
     const self = this;
     const notesPlugin = this.plugin.childPlugins && this.plugin.childPlugins[NOTES_ID] || this.app.plugins.plugins && this.app.plugins.plugins[LEGACY.notesId];
     const page = el.createDiv({ cls: "cl-mnotes" });
-    const head = page.createDiv({ cls: "cl-mnotes-head" });
-    const title = head.createDiv({ cls: "cl-mnotes-title" });
-    title.createSpan({ cls: "cl-mnotes-logo", text: "N" });
-    title.createSpan({ text: "\u5361\u7247\u7B14\u8BB0" });
     const searchWrap = page.createDiv({ cls: "cl-mnotes-search" });
     setIcon(searchWrap.createSpan({ cls: "cl-mnotes-search-ico" }), "search");
     const search = searchWrap.createEl("input", {
